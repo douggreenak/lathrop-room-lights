@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Lathrop Room Lights</title>
+<style>
+/* ===== Material 3 Expressive: tokens (baseline tonal palette, light + dark) ===== */
+:root {
+  --primary:#6750A4; --on-primary:#fff; --primary-container:#EADDFF; --on-primary-container:#21005D;
+  --secondary:#625B71; --secondary-container:#E8DEF8; --on-secondary-container:#1D192B;
+  --tertiary:#7D5260; --tertiary-container:#FFD8E4; --on-tertiary-container:#31111D;
+  --error:#B3261E; --on-error:#fff; --error-container:#F9DEDC; --on-error-container:#410E0B;
+  --ok-container:#C8EFD3; --on-ok-container:#00210F; --ok:#1B6B3A;
+  --surface:#FEF7FF; --on-surface:#1D1B20; --on-surface-variant:#49454F;
+  --outline:#79747E; --outline-variant:#CAC4D0;
+  --sc-lowest:#fff; --sc-low:#F7F2FA; --sc:#F3EDF7; --sc-high:#ECE6F0; --sc-highest:#E6E0E9;
+  --shadow:0 1px 2px rgba(0,0,0,.2),0 2px 6px 2px rgba(0,0,0,.1);
+  /* shape scale */
+  --r-sm:12px; --r-md:16px; --r-lg:20px; --r-xl:28px; --r-2xl:40px; --r-3xl:48px;
+  /* motion: expressive springs */
+  --spring:cubic-bezier(.34,1.56,.64,1); --spring-soft:cubic-bezier(.2,.9,.3,1.1); --std:cubic-bezier(.2,0,0,1);
+  --font:"Google Sans Flex","Google Sans","Roboto Flex",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary:#D0BCFF; --on-primary:#381E72; --primary-container:#4F378B; --on-primary-container:#EADDFF;
+    --secondary:#CCC2DC; --secondary-container:#4A4458; --on-secondary-container:#E8DEF8;
+    --tertiary:#EFB8C8; --tertiary-container:#633B48; --on-tertiary-container:#FFD8E4;
+    --error:#F2B8B5; --on-error:#601410; --error-container:#8C1D18; --on-error-container:#F9DEDC;
+    --ok-container:#0F5223; --on-ok-container:#C8EFD3; --ok:#7FDB9A;
+    --surface:#141218; --on-surface:#E6E0E9; --on-surface-variant:#CAC4D0;
+    --outline:#938F99; --outline-variant:#49454F;
+    --sc-lowest:#0F0D13; --sc-low:#1D1B20; --sc:#211F26; --sc-high:#2B2930; --sc-highest:#36343B;
+    --shadow:0 1px 3px rgba(0,0,0,.5),0 4px 8px 3px rgba(0,0,0,.3);
+  }
+}
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html { background:var(--surface); }
+body { margin:0; font:400 16px/1.5 var(--font); color:var(--on-surface); background:var(--surface); min-height:100vh; padding-bottom:120px; }
+h1,h2,h3,p { margin:0; }
+button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; }
+button:disabled { cursor:not-allowed; }
+:focus-visible { outline:3px solid var(--primary); outline-offset:2px; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+svg.i { width:24px; height:24px; fill:currentColor; flex:none; }
+
+/* ===== top app bar ===== */
+.bar { position:sticky; top:0; z-index:20; background:color-mix(in srgb,var(--surface) 92%,transparent); backdrop-filter:blur(12px);
+  display:flex; align-items:center; gap:16px; padding:16px 24px; }
+.brand { flex:1; min-width:0; }
+.brand h1 { font-size:28px; line-height:1.15; font-weight:700; letter-spacing:-.01em; }
+.brand p { color:var(--on-surface-variant); font-size:14px; }
+.conn { display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; background:var(--sc-high); font-size:14px; font-weight:500; color:var(--on-surface-variant); }
+.conn .dot { width:10px; height:10px; border-radius:50%; background:var(--outline); transition:background .3s; }
+.conn.on { background:var(--ok-container); color:var(--on-ok-container); }
+.conn.on .dot { background:var(--ok); box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent); }
+
+/* ===== buttons (expressive: large, pill, spring press) ===== */
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:48px; padding:0 24px; border-radius:999px;
+  font-weight:600; font-size:15px; letter-spacing:.01em; transition:border-radius .35s var(--spring),transform .35s var(--spring),background .2s,box-shadow .2s; user-select:none; }
+.btn:hover:not(:disabled) { border-radius:16px; }
+.btn:active:not(:disabled) { transform:scale(.96); border-radius:14px; }
+.btn.lg { height:56px; padding:0 28px; font-size:16px; }
+.btn.filled { background:var(--primary); color:var(--on-primary); }
+.btn.filled:hover:not(:disabled) { box-shadow:var(--shadow); }
+.btn.tonal { background:var(--secondary-container); color:var(--on-secondary-container); }
+.btn.outlined { border:1px solid var(--outline); color:var(--primary); }
+.btn.text { color:var(--primary); padding:0 16px; }
+.btn.danger { color:var(--error); }
+.btn:disabled { background:color-mix(in srgb,var(--on-surface) 12%,transparent); color:color-mix(in srgb,var(--on-surface) 38%,transparent); border-color:transparent; box-shadow:none; }
+.iconbtn { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; color:var(--on-surface-variant); transition:background .2s,border-radius .3s var(--spring); }
+.iconbtn:hover { background:color-mix(in srgb,var(--on-surface) 10%,transparent); border-radius:14px; }
+
+/* ===== navigation: connected button group ===== */
+.tabs { display:flex; gap:4px; padding:4px; margin:0 24px 8px; background:var(--sc-high); border-radius:999px; width:fit-content; max-width:calc(100% - 48px); }
+.tab { height:44px; padding:0 22px; border-radius:999px; font-weight:600; color:var(--on-surface-variant); transition:background .3s,color .3s,border-radius .4s var(--spring); }
+.tab:hover { background:color-mix(in srgb,var(--on-surface) 8%,transparent); }
+.tab[aria-selected=true] { background:var(--primary); color:var(--on-primary); border-radius:18px; }
+
+main { max-width:1040px; margin:0 auto; padding:8px 24px; display:grid; grid-template-columns:minmax(0,1fr); gap:24px; }
+.view[hidden] { display:none; }
+.view { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; animation:in .45s var(--spring-soft); }
+@keyframes in { from { opacity:0; transform:translateY(14px); } }
+
+/* ===== hero (asymmetric expressive shape) ===== */
+.hero { background:var(--primary-container); color:var(--on-primary-container); border-radius:var(--r-3xl) var(--r-3xl) var(--r-3xl) var(--r-md);
+  padding:28px 32px 24px; display:grid; gap:16px; position:relative; overflow:hidden; }
+.hero::after { content:""; position:absolute; right:-70px; top:-70px; width:240px; height:240px; background:color-mix(in srgb,var(--primary) 16%,transparent); border-radius:42% 58% 63% 37%/45% 40% 60% 55%; animation:morph 14s ease-in-out infinite alternate; pointer-events:none; }
+@keyframes morph { 50% { border-radius:62% 38% 40% 60%/55% 62% 38% 45%; transform:rotate(25deg) scale(1.1); } to { border-radius:40% 60% 55% 45%/60% 40% 60% 40%; transform:rotate(-10deg); } }
+.eyebrow { font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; opacity:.8; }
+.hero-main { display:flex; align-items:flex-end; gap:24px; flex-wrap:wrap; position:relative; z-index:1; }
+.count { display:flex; flex-direction:column; line-height:.9; }
+.count[hidden] { display:none; }
+.count #sLeft { font-size:clamp(72px,16vw,128px); font-weight:800; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+.count small { font-size:15px; font-weight:600; opacity:.8; margin-top:4px; }
+.hero-text h2 { font-size:clamp(28px,5vw,40px); line-height:1.1; font-weight:700; letter-spacing:-.01em; }
+.hero-text p { margin-top:4px; opacity:.85; max-width:42ch; }
+.wave { width:100%; height:28px; display:block; position:relative; z-index:1; }
+.wave .movewave { animation:slide 1.4s linear infinite; }
+@keyframes slide { to { transform:translateX(-40px); } }
+.chips { display:flex; flex-wrap:wrap; gap:8px; position:relative; z-index:1; }
+.chip { display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 14px; border-radius:var(--r-sm); font-size:14px; font-weight:500;
+  background:color-mix(in srgb,var(--on-primary-container) 10%,transparent); }
+.chip .sw { width:14px; height:14px; border-radius:50%; border:1px solid color-mix(in srgb,currentColor 30%,transparent); }
+
+/* ===== cards & sections ===== */
+.card { background:var(--sc-low); border-radius:var(--r-xl); padding:24px; display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+.card.hi { background:var(--sc); }
+.sec-head h2 { font-size:22px; font-weight:700; letter-spacing:-.005em; }
+.sec-head p { color:var(--on-surface-variant); font-size:14px; margin-top:2px; }
+.banner { display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:16px 20px; border-radius:var(--r-lg); font-weight:500; }
+.banner.err { background:var(--error-container); color:var(--on-error-container); }
+.banner.warn { background:var(--tertiary-container); color:var(--on-tertiary-container); }
+.banner[hidden] { display:none; }
+.banner span { flex:1; min-width:200px; }
+
+/* ===== mode tiles ===== */
+.group-label { font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--on-surface-variant); margin:4px 0 -4px; }
+.tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.tiles.wide { grid-template-columns:repeat(2,minmax(0,1fr)); }
+@media (max-width:520px) { .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } .tiles.wide { grid-template-columns:1fr; } }
+.tile { display:flex; flex-direction:column; align-items:flex-start; gap:12px; text-align:left; padding:16px; min-height:104px; border-radius:var(--r-xl);
+  background:var(--sc-high); transition:border-radius .45s var(--spring),transform .45s var(--spring),background .25s; position:relative; }
+.tile:hover:not(:disabled) { border-radius:var(--r-md); }
+.tile:active:not(:disabled) { transform:scale(.95); }
+.tile:disabled { opacity:.55; }
+.tile .sw { width:40px; height:40px; border-radius:50%; border:2px solid var(--sc-highest); box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); transition:border-radius .45s var(--spring); }
+.tile .nm { font-weight:600; font-size:16px; line-height:1.2; }
+.tile .sub { font-size:13px; color:var(--on-surface-variant); line-height:1.25; margin-top:-8px; }
+.tile[aria-pressed=true] { background:var(--primary); color:var(--on-primary); border-radius:var(--r-md); }
+.tile[aria-pressed=true] .sub { color:inherit; opacity:.85; }
+.tile[aria-pressed=true] .sw { border-radius:12px; border-color:var(--on-primary); }
+.tile[aria-pressed=true]::after { content:""; position:absolute; top:12px; right:12px; width:24px; height:24px; background:var(--on-primary);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E") center/20px no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E") center/20px no-repeat; }
+
+/* ===== filter chips ===== */
+.fchips { display:flex; flex-wrap:wrap; gap:8px; }
+.fchip { height:40px; padding:0 18px; border-radius:var(--r-sm); border:1px solid var(--outline); font-weight:500; font-size:15px; color:var(--on-surface-variant); display:inline-flex; align-items:center; gap:6px;
+  transition:background .25s,border-radius .4s var(--spring),transform .3s var(--spring); }
+.fchip:hover:not(:disabled) { background:color-mix(in srgb,var(--on-surface) 8%,transparent); }
+.fchip:active:not(:disabled) { transform:scale(.95); }
+.fchip[aria-pressed=true] { background:var(--secondary-container); color:var(--on-secondary-container); border-color:transparent; border-radius:20px; }
+.fchip:disabled { opacity:.5; }
+
+/* ===== text fields (outlined) ===== */
+.field { position:relative; min-width:0; }
+.field input, .field select { width:100%; height:56px; padding:20px 16px 4px; font:inherit; color:var(--on-surface); background:var(--sc-lowest); border:1px solid var(--outline); border-radius:var(--r-sm); transition:border-color .2s,border-radius .3s var(--spring); appearance:none; }
+.field select { padding-right:40px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2379747E'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; }
+.field input:hover, .field select:hover { border-color:var(--on-surface); }
+.field input:focus, .field select:focus { outline:2px solid var(--primary); outline-offset:-2px; border-color:var(--primary); border-radius:var(--r-md); }
+.field label { position:absolute; left:16px; top:8px; font-size:12px; font-weight:500; color:var(--on-surface-variant); pointer-events:none; }
+.field input:focus + label, .field select:focus + label { color:var(--primary); }
+.field.bad input { border-color:var(--error); outline-color:var(--error); }
+.field.bad label { color:var(--error); }
+
+/* ===== week + periods ===== */
+.week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; }
+.dcell { background:var(--sc-high); border-radius:var(--r-md); padding:8px; display:grid; gap:6px; }
+.dcell.today { background:var(--primary-container); color:var(--on-primary-container); }
+.dcell b { font-size:13px; letter-spacing:.06em; text-transform:uppercase; padding-left:4px; }
+.dcell select { width:100%; height:40px; border-radius:var(--r-sm); border:0; padding:0 8px; font:inherit; font-size:14px; background:var(--sc-lowest); color:var(--on-surface); }
+.prow { display:grid; grid-template-columns:minmax(120px,2fr) minmax(110px,1fr) minmax(110px,1fr) auto; gap:12px; align-items:start; background:var(--sc-high); padding:12px; border-radius:var(--r-lg); transition:border-radius .4s var(--spring); }
+.prow:focus-within { border-radius:var(--r-md); }
+.prow .err { grid-column:1/-1; color:var(--error); font-size:13px; font-weight:500; margin:-4px 0 0 4px; }
+.prow .iconbtn { margin-top:8px; }
+.empty { text-align:center; padding:32px 16px; color:var(--on-surface-variant); background:var(--sc-high); border-radius:var(--r-xl); }
+.empty b { display:block; color:var(--on-surface); font-size:18px; margin-bottom:4px; }
+.row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+.grow { flex:1; }
+.hint { color:var(--on-surface-variant); font-size:14px; }
+
+/* ===== save bar (extended FAB-like) ===== */
+.savebar { position:fixed; left:50%; bottom:24px; transform:translate(-50%,160%); z-index:30; display:flex; align-items:center; gap:16px; padding:12px 12px 12px 24px; background:var(--on-surface); color:var(--surface);
+  border-radius:var(--r-2xl); box-shadow:var(--shadow); transition:transform .55s var(--spring); max-width:calc(100% - 32px); }
+.savebar.show { transform:translate(-50%,0); }
+.savebar .btn.filled { background:var(--primary-container); color:var(--on-primary-container); }
+.savebar .btn.text { color:var(--primary-container); }
+
+/* ===== snackbar & dialog ===== */
+#msg { position:fixed; left:50%; bottom:24px; transform:translate(-50%,200%); z-index:50; min-width:min(344px,calc(100% - 32px)); max-width:calc(100% - 32px); display:flex; align-items:center; gap:16px; padding:14px 16px 14px 20px;
+  border-radius:var(--r-md); background:var(--on-surface); color:var(--surface); box-shadow:var(--shadow); transition:transform .5s var(--spring); }
+#msg.show { transform:translate(-50%,0); }
+#msg.bad { background:var(--error); color:var(--on-error); }
+#msg.ok svg { color:#7FDB9A; }
+#msg span { flex:1; }
+#msg button { color:inherit; }
+dialog { border:0; border-radius:var(--r-2xl); padding:28px; background:var(--sc-high); color:var(--on-surface); width:min(420px,calc(100% - 32px)); box-shadow:var(--shadow); }
+dialog::backdrop { background:rgba(0,0,0,.4); backdrop-filter:blur(2px); }
+dialog[open] { animation:pop .45s var(--spring); }
+@keyframes pop { from { transform:scale(.88); opacity:0; } }
+dialog h3 { font-size:24px; font-weight:700; margin-bottom:8px; }
+dialog p { color:var(--on-surface-variant); margin-bottom:16px; }
+dialog .actions { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
+
+details { background:var(--sc-low); border-radius:var(--r-xl); padding:8px 24px; }
+summary { cursor:pointer; padding:12px 0; font-weight:600; }
+pre { margin:0 0 16px; padding:12px 16px; border-radius:var(--r-sm); background:var(--sc-highest); font:12px/1.5 ui-monospace,Menlo,monospace; max-height:220px; overflow:auto; white-space:pre-wrap; }
+
+@media (max-width:720px) {
+  .bar { padding:12px 16px; } .brand h1 { font-size:22px; } .brand p { display:none; }
+  .tabs { margin:0 16px 8px; } main { padding:8px 16px; } .hero { padding:24px 20px 20px; border-radius:var(--r-2xl) var(--r-2xl) var(--r-2xl) var(--r-sm); }
+  .week { grid-template-columns:repeat(2,1fr); } .prow { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px; gap:8px; padding:10px; } .prow .f-name { grid-column:1/3; } .prow .iconbtn { grid-column:3; grid-row:1; margin-top:8px; }
+  .field input[type=time] { padding-left:12px; padding-right:6px; font-size:15px; } .field label { left:12px; }
+  .conn .lbl { display:none; } .bar .btn.lg { height:44px; padding:0 18px; font-size:15px; } .bar { gap:10px; } .brand h1 { font-size:20px; } .savebar { padding-left:16px; gap:8px; }
+}
+@media (max-width:520px) { .field input[type=time]::-webkit-calendar-picker-indicator { display:none; } .field input[type=time] { font-size:14px; } }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition-duration:.01ms !important; } }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand"><h1>Lathrop Room Lights</h1><p>Bell schedule controller</p></div>
+  <div class="conn" id="conn"><span class="dot"></span><span class="lbl" id="connLabel">Not connected</span></div>
+  <button class="btn filled lg" id="connectBtn">Connect</button>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button class="tab" role="tab" id="tab-control" data-view="control" aria-selected="true">Control</button>
+  <button class="tab" role="tab" id="tab-schedule" data-view="schedule" aria-selected="false">Schedules</button>
+  <button class="tab" role="tab" id="tab-setup" data-view="setup" aria-selected="false">Setup</button>
+</nav>
+
+<main>
+  <div class="banner err" id="warn" hidden>
+    <span><b>This browser can’t use USB devices.</b> Open this page in Google Chrome or Microsoft Edge on a computer. If you’re already in Chrome, the school may have turned this feature off.</span>
+  </div>
+
+  <!-- ========== CONTROL ========== -->
+  <section class="view" id="view-control" role="tabpanel" aria-labelledby="tab-control">
+    <div class="hero" id="hero">
+      <div class="eyebrow" id="heroEyebrow">Controller</div>
+      <div class="hero-main">
+        <div class="count"><span id="sLeft">–</span><small id="sLeftUnit">min left</small></div>
+        <div class="hero-text"><h2 id="sPeriod">Not connected</h2><p id="heroSub">Plug in the controller with a USB data cable, then press Connect.</p></div>
+      </div>
+      <svg class="wave" id="wave" viewBox="0 0 600 28" preserveAspectRatio="none" aria-hidden="true">
+        <defs><clipPath id="waveclip"><rect id="waveRect" x="0" y="0" width="0" height="28"/></clipPath></defs>
+        <line id="waveTrack" x1="0" y1="14" x2="600" y2="14" stroke="currentColor" stroke-opacity=".25" stroke-width="6" stroke-linecap="round"/>
+        <g clip-path="url(#waveclip)"><g class="movewave"><path id="wavePath" fill="none" stroke="var(--primary)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+      </svg>
+      <div class="chips">
+        <span class="chip" id="chipDay"><b>Day</b> <span id="sDay">–</span></span>
+        <span class="chip" id="chipLights"><span class="sw" id="sLetterSw"></span><span id="sLetter">–</span></span>
+        <span class="chip" id="chipNow"><b>Clock</b> <span id="sNow">–</span></span>
+      </div>
+    </div>
+
+    <div class="banner warn" id="clockBanner" hidden>
+      <span><b>The clock isn’t set.</b> The lights can’t follow the bell schedule until it is.</span>
+      <button class="btn filled" id="setClockBanner">Set clock now</button>
+    </div>
+
+    <div class="card">
+      <div class="sec-head"><div class="row"><h2>Lights</h2><span class="chip" style="background:var(--secondary-container);color:var(--on-secondary-container)">Now: <b id="sMode">–</b></span></div><p>Normal and No Pass follow the bell schedule on their own; the others stay on until you change them.</p></div>
+      <div id="modes"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head"><h2>Day type right now</h2><p>Pick a schedule for today (for example a short day). “Automatic” follows the weekly pattern. This resets if the controller restarts.</p></div>
+      <div class="fchips" id="overrideChips"></div>
+    </div>
+  </section>
+
+  <!-- ========== SCHEDULES ========== -->
+  <section class="view" id="view-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden>
+    <div class="card">
+      <div class="sec-head"><h2>Weekly pattern</h2><p>Which schedule runs on each weekday.</p></div>
+      <div class="week" id="week"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head"><h2>Periods</h2><p>Times use a 24-hour clock behind the scenes (1:30 PM is 13:30). Periods can’t overlap.</p></div>
+      <div class="fchips" id="dayChips"></div>
+      <div id="periods" style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px"></div>
+      <div class="row">
+        <button class="btn tonal" id="addPeriod"><svg class="i" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Add period</button>
+        <span class="grow"></span>
+        <button class="btn text danger" id="delDay"><svg class="i" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>Delete this day type</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== SETUP ========== -->
+  <section class="view" id="view-setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
+    <div class="card">
+      <div class="sec-head"><h2>Clock</h2><p>The controller keeps time on its own battery. Connecting sets it from this computer automatically.</p></div>
+      <div class="row"><button class="btn tonal" id="setClock" disabled>Set clock from this computer</button><span class="hint" id="clockNote"></span></div>
+    </div>
+    <div class="card">
+      <div class="sec-head"><h2>Time zone</h2><p>Controls daylight saving time. Alaska is the default.</p></div>
+      <div class="row">
+        <div class="field" style="min-width:260px"><select id="tzPick"></select><label for="tzPick">Time zone</label></div>
+        <div class="field" id="tzCustomWrap" style="min-width:280px" hidden><input id="tz" spellcheck="false" autocomplete="off"><label for="tz">Custom rule (POSIX)</label></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec-head"><h2>Backup</h2><p>Keep a copy of the schedules in a file, or load one back in.</p></div>
+      <div class="row">
+        <button class="btn outlined" id="saveFile"><svg class="i" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>Save to file</button>
+        <button class="btn outlined" id="loadFile"><svg class="i" viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>Open file…</button>
+        <input type="file" id="fileIn" accept="application/json" hidden>
+      </div>
+    </div>
+    <details><summary>Device log</summary><pre id="log">(nothing yet)</pre></details>
+  </section>
+</main>
+
+<!-- save bar -->
+<div class="savebar" id="saveBar" role="region" aria-label="Unsaved changes">
+  <span id="saveText">Unsaved changes</span>
+  <button class="btn text" id="download" disabled>Revert</button>
+  <button class="btn filled" id="upload" disabled>Send to controller</button>
+</div>
+
+<div id="msg" role="status" aria-live="polite"><span id="msgText"></span><button class="btn text" id="msgClose">OK</button></div>
+
+<dialog id="dlgNew"><form method="dialog" id="newForm">
+  <h3>New day type</h3><p>Give it a short name, like “Assembly” or “EarlyOut”. Letters and numbers only.</p>
+  <div class="field"><input id="newName" maxlength="20" autocomplete="off" required><label for="newName">Name</label></div>
+  <div class="actions"><button class="btn text" value="cancel" formnovalidate id="newCancel">Cancel</button><button class="btn filled" value="ok" id="newOk">Create</button></div>
+</form></dialog>
+<dialog id="dlgDel"><form method="dialog">
+  <h3>Delete day type?</h3><p id="delText"></p>
+  <div class="actions"><button class="btn text" value="cancel" id="delCancel">Cancel</button><button class="btn filled danger" value="ok" id="delOk" style="background:var(--error);color:var(--on-error)">Delete</button></div>
+</form></dialog>
+
+<script>
+'use strict';
+/* ===================== data ===================== */
+const GRAD_RAINBOW = 'conic-gradient(#f44336,#ff9800,#ffeb3b,#4caf50,#2196f3,#9c27b0,#f44336)';
+const MODE_GROUPS = [
+  { name:'Automatic', wide:true, items:[
+    ['w','Normal','Follows the bell: purple at the start and end of class, then yellow and red before the bell','linear-gradient(135deg,#9C6BFF 50%,#35D07F 50%)'],
+    ['e','No Pass','Same as Normal, but purple the whole period (no passes out of the room)','linear-gradient(135deg,#9C6BFF 50%,#F2564B 50%)'] ]},
+  { name:'Colors', items:[
+    ['s','Green','','#35D07F'],['i','Purple','','#9C6BFF'],['a','Red','','#F2564B'],['p','Blue','','#3F8CFF'],['o','White','','#FFFFFF'],['q','Off','','#2b2930'] ]},
+  { name:'Effects', items:[
+    ['u','Rainbow','',GRAD_RAINBOW],['g','Lathrop','','linear-gradient(135deg,#1e66f5,#ffd23f)'],['j','Christmas','','linear-gradient(135deg,#d62828 50%,#2a9d4a 50%)'],
+    ['x','Snow','','linear-gradient(160deg,#fff,#a9d6ff)'],['v','Fire','','linear-gradient(0deg,#ff3d00,#ffb300)'],['b','Rain','','linear-gradient(180deg,#5b8def,#1b3a8a)'] ]},
+  { name:'Sound (if connected)', items:[ ['k','Sound 1','','#8d8794'],['l','Sound 2','','#8d8794'],['m','Sound 3','','#8d8794'] ]}
+];
+const LETTERS = {}; MODE_GROUPS.forEach(g => g.items.forEach(m => LETTERS[m[0]] = { name:m[1], bg:m[3] }));
+LETTERS.r = { name:'Yellow warning', bg:'linear-gradient(135deg,#ffc400 50%,#F2564B 50%)' };
+LETTERS.t = { name:'Red warning', bg:'#F2564B' };
+LETTERS.e = { name:'No Pass (purple)', bg:LETTERS.e.bg };
+const TZ = [
+  ['Alaska','AKST9AKDT,M3.2.0,M11.1.0'],['Pacific','PST8PDT,M3.2.0,M11.1.0'],['Mountain','MST7MDT,M3.2.0,M11.1.0'],
+  ['Central','CST6CDT,M3.2.0,M11.1.0'],['Eastern','EST5EDT,M3.2.0,M11.1.0'],['Arizona (no DST)','MST7'],['Hawaii (no DST)','HST10']
+];
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DEFAULT_TZ = TZ[0][1];
+const blank = () => ({ tz:DEFAULT_TZ, mode:'w', week:['','MonFri','Tuesday','Wednesday','Thursday','MonFri',''],
+                       days:{ MonFri:[], Tuesday:[], Wednesday:[], Thursday:[], Short:[] } });
+let cfg = blank(), savedJson = '', curDay = 'MonFri', status = null, tab = 'control';
+let port = null, writer = null, connected = false, pending = [], pollTimer = null, deviceHasSchedule = false;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1]*60 + +m[2] : null; };
+const hm = m => { const h = Math.floor(m/60), mm = m%60, ap = h<12?'AM':'PM'; return ((h%12)||12) + ':' + String(mm).padStart(2,'0') + ' ' + ap; };
+
+/* ===================== feedback ===================== */
+let snackTimer;
+function say(text, kind, ms) {
+  const m = $('msg'); $('msgText').textContent = text; m.className = 'show ' + (kind || '');
+  clearTimeout(snackTimer); snackTimer = setTimeout(() => m.classList.remove('show'), ms || (kind === 'bad' ? 7000 : 3500));
+}
+$('msgClose').onclick = () => $('msg').classList.remove('show');
+const logLine = t => { const l = $('log'); if (l.textContent === '(nothing yet)') l.textContent = ''; l.textContent = (l.textContent + t + '\n').slice(-6000); l.scrollTop = l.scrollHeight; };
+
+if (!('serial' in navigator)) $('warn').hidden = false;
+
+/* ===================== tabs ===================== */
+function showTab(t) {
+  tab = t;
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.view === t));
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'view-' + t);
+}
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => showTab(b.dataset.view));
+
+/* ===================== serial ===================== */
+const VENDORS = [0x10C4, 0x1A86, 0x303A, 0x0403];   // CP210x, CH340, Espressif, FTDI
+async function openPort(p) {
+  try { await p.open({ baudRate:115200 }); } catch (e) {
+    say(/busy|locked|in use|Failed to open/i.test(e.message) ? 'That port is busy. Close any other program using it (Arduino IDE, a serial monitor), then try again.' : 'Could not open the port: ' + e.message, 'bad'); return false; }
+  port = p; writer = port.writable.getWriter(); connected = true; setConn(true); readLoop();
+  setTimeout(async () => {
+    try { await request('PING', /^PONG/, 2500); await onConnected(); }
+    catch { say('Connected, but the device did not answer. Make sure the controller firmware is installed and you chose the right port.', 'bad', 9000); }
+  }, 1500);   // some boards reset when the port opens
+  return true;
+}
+async function connect() {
+  let p; try { p = await navigator.serial.requestPort(); } catch { return; }   // user closed the chooser
+  await openPort(p);
+}
+async function disconnect() {
+  connected = false; clearInterval(pollTimer);
+  try { writer.releaseLock(); await port.close(); } catch {}
+  setConn(false); status = null; renderHero();
+}
+function setConn(on) {
+  $('conn').classList.toggle('on', on);
+  $('connLabel').textContent = on ? 'Connected' : 'Not connected';
+  $('connectBtn').textContent = on ? 'Disconnect' : 'Connect';
+  $('connectBtn').className = 'btn lg ' + (on ? 'outlined' : 'filled');
+  document.querySelectorAll('#modes .tile, #overrideChips .fchip').forEach(b => b.disabled = !on);
+  $('setClock').disabled = !on; $('download').disabled = !on;
+  updateSaveBar();
+}
+async function readLoop() {
+  const dec = new TextDecoderStream();
+  port.readable.pipeTo(dec.writable).catch(() => {});
+  const rd = dec.readable.getReader(); let buf = '';
+  try {
+    while (true) {
+      const { value, done } = await rd.read(); if (done) break;
+      buf += value; let i;
+      while ((i = buf.indexOf('\n')) >= 0) { handleLine(buf.slice(0, i).trim()); buf = buf.slice(i + 1); }
+    }
+  } catch {}
+  if (connected) { connected = false; clearInterval(pollTimer); setConn(false); status = null; renderHero(); say('The controller was unplugged.', 'bad'); }
+}
+function handleLine(line) {
+  if (!line) return;
+  if (line.startsWith('STATUS ')) { try { status = JSON.parse(line.slice(7)); renderHero(); highlightModes(); } catch {} }
+  else logLine(line);
+  pending = pending.filter(p => { if (p.re.test(line)) { clearTimeout(p.t); p.res(line); return false; } return true; });
+}
+const send = text => writer.write(new TextEncoder().encode(text + '\n'));
+function request(text, re, ms = 3000) {
+  return new Promise(async (res, rej) => {
+    const p = { re, res, t:setTimeout(() => { pending = pending.filter(x => x !== p); rej(new Error('timeout')); }, ms) };
+    pending.push(p);
+    try { await send(text); } catch (e) { clearTimeout(p.t); pending = pending.filter(x => x !== p); rej(e); }
+  });
+}
+async function onConnected() {
+  await pullConfig(true);
+  await pushClock();
+  clearInterval(pollTimer);
+  pollTimer = setInterval(() => connected && send('STATUS').catch(() => {}), 1000);
+  send('STATUS').catch(() => {});
+  say('Connected to the controller.', 'ok');
+}
+async function pullConfig(quiet) {
+  try {
+    const j = JSON.parse((await request('GET', /^CFG /)).slice(4));
+    if (j.days) {
+      cfg = Object.assign(blank(), j); deviceHasSchedule = true; savedJson = JSON.stringify(toDevice());
+      if (!Object.keys(cfg.days).includes(curDay)) curDay = Object.keys(cfg.days)[0];
+      renderAll(); if (!quiet) say('Schedule loaded from the controller.', 'ok');
+    } else { deviceHasSchedule = false; cfg = blank(); savedJson = JSON.stringify(toDevice()); renderAll(); if (!quiet) say('The controller has no schedule yet. Fill one in and send it.'); }
+  } catch { say('Could not read the schedule from the controller.', 'bad'); }
+}
+const pushClock = () => request('TIME ' + Math.floor(Date.now() / 1000), /^OK/).catch(() => {});
+
+/* ===================== hero ===================== */
+function buildWave() {
+  const W = 600, mid = 14, amp = 5, wl = 40; let d = 'M0 ' + mid;
+  for (let x = 0; x <= W + wl; x += 2) d += ` L${x} ${(mid + amp * Math.sin(x / wl * 2 * Math.PI)).toFixed(2)}`;
+  $('wavePath').setAttribute('d', d);
+}
+function setProgress(p) {   // p: 0..1 or null
+  const W = 600; const w = p == null ? 0 : Math.max(0, Math.min(1, p)) * W;
+  $('waveRect').setAttribute('width', w);
+  $('waveTrack').setAttribute('x1', p == null ? 0 : Math.min(W - 1, w + 6));
+}
+function periodsFor(day) { return (cfg.days[day] || []).map(r => ({ name:r[0], s:toMin(r[1]), e:toMin(r[2]) })).filter(p => p.s != null && p.e != null).sort((a, b) => a.s - b.s); }
+function renderHero() { renderHeroInner(); document.querySelector('.count').hidden = $('sLeft').textContent === '–'; }
+function renderHeroInner() {
+  const s = status;
+  const set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  if (!connected || !s) {
+    set('heroEyebrow', 'Controller'); set('sLeft', '–'); set('sLeftUnit', ''); set('sPeriod', 'Not connected');
+    set('heroSub', 'Plug in the controller with a USB data cable, then press Connect.');
+    set('sDay', '–'); set('sLetter', '–'); set('sNow', '–'); $('sLetterSw').style.background = 'transparent'; setProgress(null);
+    $('clockBanner').hidden = true; return;
+  }
+  $('clockBanner').hidden = s.timeValid;
+  $('clockNote').textContent = s.timeValid ? '' : 'Clock not set.';
+  set('sNow', s.now ? s.now.slice(11, 16) : 'not set');
+  set('sDay', s.day ? s.day + (s.dayOverride ? ' (manual)' : '') : 'no school');
+  const L = LETTERS[s.letter]; set('sLetter', L ? L.name : (s.letter || '–')); $('sLetterSw').style.background = L ? L.bg : 'transparent';
+  if (!s.timeValid) { set('heroEyebrow', 'Needs attention'); set('sLeft', '–'); set('sLeftUnit', ''); set('sPeriod', 'Clock not set'); set('heroSub', 'Press “Set clock now” below.'); setProgress(null); return; }
+  if (s.period) {
+    const ps = periodsFor(s.day), cur = ps.find(p => p.name === s.period);
+    set('heroEyebrow', 'Class in session'); set('sLeft', String(s.minsLeft)); set('sLeftUnit', s.minsLeft === 1 ? 'min left' : 'min left');
+    set('sPeriod', s.period); set('heroSub', cur ? hm(cur.s) + ' – ' + hm(cur.e) : '');
+    setProgress(cur ? 1 - s.minsLeft / (cur.e - cur.s) : null);
+  } else {
+    const now = toMin((s.now || '').slice(11, 16)), next = now == null ? null : periodsFor(s.day).find(p => p.s > now);
+    set('heroEyebrow', s.day ? 'Between classes' : 'No school today'); set('sLeft', '–'); set('sLeftUnit', '');
+    set('sPeriod', next ? 'Next: ' + next.name : (s.day ? 'Done for today' : 'Enjoy the day'));
+    set('heroSub', next ? 'Starts at ' + hm(next.s) : 'Lights show the idle rainbow.'); setProgress(null);
+  }
+}
+function highlightModes() {
+  if (!status) return;
+  document.querySelectorAll('#modes .tile').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === status.mode));
+  const L = LETTERS[status.mode]; $('sMode').textContent = L ? L.name : status.mode;
+  document.querySelectorAll('#overrideChips .fchip').forEach(b => b.setAttribute('aria-pressed', b.dataset.day === (status.dayOverride ? status.day : 'auto')));
+}
+
+/* ===================== render ===================== */
+function renderModes() {
+  $('modes').innerHTML = MODE_GROUPS.map(g => `<div class="group-label">${g.name}</div><div class="tiles ${g.wide ? 'wide' : ''}">` +
+    g.items.map(([c, n, sub, bg]) => `<button class="tile" data-m="${c}" aria-pressed="false" ${connected ? '' : 'disabled'}><span class="sw" style="background:${bg}"></span><span class="nm">${n}</span>${sub ? `<span class="sub">${sub}</span>` : ''}</button>`).join('') +
+    '</div>').join('<div style="height:8px"></div>');
+}
+function renderOverride() {
+  $('overrideChips').innerHTML = ['auto', ...Object.keys(cfg.days)].map(n =>
+    `<button class="fchip" data-day="${esc(n)}" aria-pressed="false" ${connected ? '' : 'disabled'}>${n === 'auto' ? 'Automatic' : esc(n)}</button>`).join('');
+}
+function renderWeek() {
+  const names = Object.keys(cfg.days), today = new Date().getDay();
+  $('week').innerHTML = DOW.map((d, i) => `<div class="dcell ${i === today ? 'today' : ''}"><b>${d}</b><select data-dow="${i}" aria-label="${d} schedule">` +
+    ['', ...names].map(n => `<option value="${esc(n)}" ${cfg.week[i] === n ? 'selected' : ''}>${n ? esc(n) : 'No school'}</option>`).join('') + '</select></div>').join('');
+}
+function renderDayChips() {
+  $('dayChips').innerHTML = Object.keys(cfg.days).map(n => `<button class="fchip" data-day="${esc(n)}" aria-pressed="${n === curDay}">${esc(n)}</button>`).join('') +
+    `<button class="fchip" id="newDayBtn"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>New</button>`;
+}
+function periodErrors(day) {   // -> { index: message }
+  const rows = cfg.days[day] || [], errs = {}, ok = [];
+  rows.forEach((r, i) => {
+    const s = toMin(r[1]), e = toMin(r[2]);
+    if (!r[0].trim()) errs[i] = 'Give this period a name.';
+    else if (s == null || e == null) errs[i] = 'Set both a start and an end time.';
+    else if (e <= s) errs[i] = 'The end time must be after the start time.';
+    else ok.push([i, s, e]);
+  });
+  ok.sort((a, b) => a[1] - b[1]);
+  for (let k = 1; k < ok.length; k++) if (ok[k-1][2] > ok[k][1]) errs[ok[k][0]] = `Overlaps “${rows[ok[k-1][0]][0] || 'the previous period'}”.`;
+  return errs;
+}
+function renderPeriods() {
+  const rows = cfg.days[curDay] || [], errs = periodErrors(curDay);
+  $('delDay').hidden = false;
+  if (!rows.length) { $('periods').innerHTML = `<div class="empty"><b>No periods yet</b>Add the first period for “${esc(curDay)}”.</div>`; return; }
+  $('periods').innerHTML = rows.map((r, i) => `<div class="prow" data-i="${i}">
+    <div class="field f-name ${errs[i] && !r[0].trim() ? 'bad' : ''}"><input class="in-name" value="${esc(r[0])}" maxlength="15" id="pn${i}"><label for="pn${i}">Name</label></div>
+    <div class="field ${errs[i] ? 'bad' : ''}"><input class="in-start" type="time" value="${esc(r[1])}" id="ps${i}"><label for="ps${i}">Start</label></div>
+    <div class="field ${errs[i] ? 'bad' : ''}"><input class="in-end" type="time" value="${esc(r[2])}" id="pe${i}"><label for="pe${i}">End</label></div>
+    <button class="iconbtn rm" aria-label="Remove period"><svg class="i" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    ${errs[i] ? `<div class="err">${esc(errs[i])}</div>` : ''}</div>`).join('');
+}
+function renderSetup() {
+  const known = TZ.find(t => t[1] === cfg.tz);
+  $('tzPick').innerHTML = TZ.map(t => `<option value="${t[1]}" ${t[1] === cfg.tz ? 'selected' : ''}>${t[0]}</option>`).join('') + `<option value="custom" ${known ? '' : 'selected'}>Custom…</option>`;
+  $('tzCustomWrap').hidden = !!known; $('tz').value = cfg.tz;
+}
+function renderAll() { renderOverride(); renderWeek(); renderDayChips(); renderPeriods(); renderSetup(); highlightModes(); updateSaveBar(); }
+
+/* ===================== save bar ===================== */
+function toDevice() {
+  const out = { tz:cfg.tz, mode:cfg.mode, week:cfg.week, days:{} };
+  for (const [d, rows] of Object.entries(cfg.days)) out.days[d] = [...rows].sort((a, b) => (toMin(a[1]) ?? 0) - (toMin(b[1]) ?? 0)).map(r => [r[0].trim(), r[1], r[2]]);
+  return out;
+}
+const isDirty = () => JSON.stringify(toDevice()) !== savedJson;
+function updateSaveBar() {
+  const dirty = isDirty();
+  $('saveBar').classList.toggle('show', dirty);
+  $('saveText').textContent = connected ? 'Unsaved changes' : 'Unsaved changes — connect to send';
+  $('upload').disabled = !connected; $('download').disabled = !connected;
+}
+function firstProblem() {
+  for (const d of Object.keys(cfg.days)) { const e = periodErrors(d), k = Object.keys(e)[0]; if (k !== undefined) return { day:d, msg:`${d}: ${e[k]}` }; }
+  return null;
+}
+window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ===================== events ===================== */
+$('connectBtn').onclick = () => connected ? disconnect() : connect();
+$('setClock').onclick = $('setClockBanner').onclick = async () => { await pushClock(); say('Clock set from this computer.', 'ok'); };
+
+$('modes').addEventListener('click', async e => {
+  const b = e.target.closest('.tile'); if (!b || !connected) return;
+  try { await request('MODE ' + b.dataset.m, /^OK/); cfg.mode = b.dataset.m; if (status) status.mode = b.dataset.m; highlightModes(); say(LETTERS[b.dataset.m].name + ' selected.', 'ok', 1800); }
+  catch { say('The mode change did not go through. Try again.', 'bad'); }
+});
+$('overrideChips').addEventListener('click', async e => {
+  const b = e.target.closest('.fchip'); if (!b || !connected) return;
+  try { await request('DAY ' + b.dataset.day, /^OK/); document.querySelectorAll('#overrideChips .fchip').forEach(x => x.setAttribute('aria-pressed', x === b)); send('STATUS').catch(() => {}); say(b.dataset.day === 'auto' ? 'Following the weekly pattern.' : 'Using the ' + b.dataset.day + ' schedule today.', 'ok', 2200); }
+  catch { say('That did not go through. Try again.', 'bad'); }
+});
+$('week').addEventListener('change', e => { const s = e.target.closest('select'); if (!s) return; cfg.week[+s.dataset.dow] = s.value; updateSaveBar(); });
+$('dayChips').addEventListener('click', e => {
+  if (e.target.closest('#newDayBtn')) { $('newName').value = ''; $('dlgNew').showModal(); setTimeout(() => $('newName').focus(), 50); return; }
+  const b = e.target.closest('.fchip'); if (!b) return; curDay = b.dataset.day; renderDayChips(); renderPeriods();
+});
+$('periods').addEventListener('input', e => {
+  const row = e.target.closest('.prow'); if (!row) return; const r = cfg.days[curDay][+row.dataset.i];
+  if (e.target.classList.contains('in-name')) r[0] = e.target.value;
+  if (e.target.classList.contains('in-start')) r[1] = e.target.value;
+  if (e.target.classList.contains('in-end')) r[2] = e.target.value;
+  updateSaveBar();
+});
+$('periods').addEventListener('change', e => {   // re-sort and re-validate when a field is committed
+  const row = e.target.closest('.prow'); if (!row) return;
+  const rows = cfg.days[curDay], cur = rows[+row.dataset.i];
+  if (e.target.classList.contains('in-start')) rows.sort((a, b) => (toMin(a[1]) ?? 1e9) - (toMin(b[1]) ?? 1e9));
+  renderPeriods(); updateSaveBar();
+  const idx = rows.indexOf(cur); const f = document.querySelector(`.prow[data-i="${idx}"] .${e.target.className.split(' ')[0]}`); if (f && document.activeElement === document.body) f.focus();
+});
+$('periods').addEventListener('click', e => {
+  const b = e.target.closest('.rm'); if (!b) return; cfg.days[curDay].splice(+b.closest('.prow').dataset.i, 1); renderPeriods(); updateSaveBar();
+});
+$('addPeriod').onclick = () => {
+  const rows = (cfg.days[curDay] = cfg.days[curDay] || []), last = [...rows].map(r => toMin(r[2])).filter(x => x != null).sort((a, b) => a - b).pop();
+  const t = m => String(Math.floor(m/60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  rows.push([`P${rows.length + 1}`, last != null ? t(Math.min(last + 5, 1430)) : '', '']); renderPeriods(); updateSaveBar();
+  const n = document.querySelectorAll('.prow').length; const f = document.querySelector(`.prow[data-i="${n-1}"] .in-name`); if (f) f.select();
+};
+$('delDay').onclick = () => { $('delText').textContent = `“${curDay}” and its ${(cfg.days[curDay] || []).length} period(s) will be removed. Weekdays using it will become “No school”.`; $('dlgDel').showModal(); };
+$('delOk').onclick = () => {
+  delete cfg.days[curDay]; cfg.week = cfg.week.map(x => x === curDay ? '' : x);
+  if (!Object.keys(cfg.days).length) cfg.days.Normal = [];
+  curDay = Object.keys(cfg.days)[0]; renderAll();
+};
+$('newForm').addEventListener('submit', e => {
+  if (e.submitter && e.submitter.value !== 'ok') return;
+  const n = $('newName').value.trim().replace(/[^A-Za-z0-9_-]/g, '');
+  if (!n) { e.preventDefault(); return say('Use letters and numbers only.', 'bad'); }
+  if (cfg.days[n]) { curDay = n; renderAll(); return say(`“${n}” already exists.`); }
+  cfg.days[n] = []; curDay = n; renderAll();
+});
+$('tzPick').onchange = () => { const v = $('tzPick').value; if (v === 'custom') { $('tzCustomWrap').hidden = false; $('tz').focus(); } else { cfg.tz = v; $('tzCustomWrap').hidden = true; $('tz').value = v; } updateSaveBar(); };
+$('tz').oninput = () => { cfg.tz = $('tz').value.trim() || DEFAULT_TZ; updateSaveBar(); };
+
+$('upload').onclick = async () => {
+  const p = firstProblem();
+  if (p) { curDay = p.day; renderDayChips(); renderPeriods(); showTab('schedule'); return say('Fix this first: ' + p.msg, 'bad'); }
+  try {
+    const r = await request('SET ' + JSON.stringify(toDevice()), /^(OK|ERR)/, 5000);
+    if (r.startsWith('OK')) { savedJson = JSON.stringify(toDevice()); deviceHasSchedule = true; updateSaveBar(); say('Schedule saved on the controller.', 'ok'); }
+    else say('The controller rejected it: ' + r.slice(4), 'bad');
+  } catch { say('No answer from the controller. Check the cable.', 'bad'); }
+};
+$('download').onclick = () => pullConfig(false);
+$('saveFile').onclick = () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(toDevice(), null, 2)], { type:'application/json' }));
+  a.download = 'lathrop-lights-schedule.json'; a.click(); say('Saved to your Downloads folder.', 'ok');
+};
+$('loadFile').onclick = () => $('fileIn').click();
+$('fileIn').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const j = JSON.parse(await f.text()); if (!j.days || typeof j.days !== 'object') throw 0; cfg = Object.assign(blank(), j); curDay = Object.keys(cfg.days)[0]; renderAll(); say('File loaded. Press “Send to controller” to use it.', 'ok', 5000); }
+  catch { say('That file is not a schedule.', 'bad'); }
+  e.target.value = '';
+};
+if ('serial' in navigator) {
+  navigator.serial.addEventListener?.('disconnect', () => {});
+  navigator.serial.getPorts?.().then(ps => {   // reconnect automatically to a previously approved controller
+    const c = ps.filter(p => { try { return VENDORS.includes(p.getInfo().usbVendorId); } catch { return false; } });
+    if (c.length === 1) openPort(c[0]);
+  }).catch(() => {});
+}
+
+buildWave(); renderModes(); savedJson = JSON.stringify(toDevice()); renderAll(); renderHero(); setConn(false);
+</script>
+</body>
+</html>
