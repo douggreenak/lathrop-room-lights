@@ -7,7 +7,8 @@ struct CameraFeed: UIViewRepresentable {
     let session: ARSession
     func makeUIView(context: Context) -> ARSCNView {
         let v = ARSCNView(); v.session = session; v.automaticallyUpdatesLighting = false
-        v.backgroundColor = .black; v.scene.background.contents = UIColor.black; return v
+        v.backgroundColor = .black   // do not touch scene.background: ARKit uses it to draw the camera feed
+        return v
     }
     func updateUIView(_ v: ARSCNView, context: Context) {}
 }
