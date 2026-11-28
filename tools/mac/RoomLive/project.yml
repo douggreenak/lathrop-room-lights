@@ -1,0 +1,20 @@
+name: RoomLive
+options:
+  bundleIdPrefix: com.lathrop
+  deploymentTarget: { macOS: "13.0" }
+targets:
+  RoomLive:
+    type: application
+    platform: macOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lathrop.roomlive
+        SWIFT_VERSION: "5.0"
+        ENABLE_APP_SANDBOX: NO            # needs /var/run/usbmuxd and to run roomscan
+        CODE_SIGN_IDENTITY: "-"
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Room Live
+        LSMinimumSystemVersion: "13.0"

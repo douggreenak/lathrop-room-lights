@@ -8,7 +8,7 @@
 //
 // Writes <out-dir>/model.usdz (the textured mesh, opens in Quick Look) and <out-dir>/room.ply.
 // Needs macOS 12+ and, for Object Capture, an Apple Silicon Mac or an Intel Mac with a GPU that has 4 GB+.
-// Normally run for you by scan_room.py. Build by hand: swiftc -O main.swift select.swift -o roomscan
+// Normally run for you by scan_room.py. Build by hand: swiftc -O *.swift -o roomscan
 import Foundation
 import RealityKit
 import ModelIO
@@ -218,6 +218,11 @@ for _ in 0..<wantedPoints {
 if let sim = similarity {
     for i in pts.indices { let q = sim.apply(SIMD3<Double>(Double(pts[i].x), Double(pts[i].y), Double(pts[i].z))); pts[i] = SIMD3(Float(q.x), Float(q.y), Float(q.z)) }
     let ys = pts.map { $0.y }.sorted(); let floorY = ys[Int(Double(ys.count - 1) * 0.02)]      // 2nd percentile: robust to stray low points
+    // For live viewers: the model's own coordinates -> the phone's world (meters, y up, no floor shift).
+    var cols16 = [Double]()
+    for c in [sim.R.columns.0 * sim.scale, sim.R.columns.1 * sim.scale, sim.R.columns.2 * sim.scale, sim.t] { cols16 += [c.x, c.y, c.z, c == sim.t ? 1.0 : 0.0] }
+    let align: [String: Any] = ["matrix": cols16, "floorY": Double(floorY), "scale": sim.scale, "rmsMeters": sim.rmsMeters]
+    if let d = try? JSONSerialization.data(withJSONObject: align) { try? d.write(to: outDir.appendingPathComponent("alignment.json")) }
     for i in pts.indices { pts[i].y -= floorY }
     print(String(format: "  floor placed at y = 0; the model is %.1f m tall", Double(ys[Int(Double(ys.count - 1) * 0.98)] - floorY)))
 }

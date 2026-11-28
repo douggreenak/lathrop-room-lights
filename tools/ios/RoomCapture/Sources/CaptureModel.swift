@@ -19,6 +19,12 @@ struct FrameMeta: Codable {
     var transform: [Float]          // ARKit camera-to-world, column-major 4x4, meters, y up
     var intrinsics: [Float]         // 3x3 column-major, in image pixels
 }
+struct ScanInfo: Identifiable, Hashable {
+    var id: String { name }
+    var name: String
+    var frames: Int
+    var canResume: Bool                                  // has the saved ARKit map of the room
+}
 struct ScanMeta: Codable {
     var version = 1
     var device: String
@@ -35,12 +41,18 @@ final class CaptureModel: NSObject, ObservableObject, ARSessionDelegate {
     @Published var tooFast = false
     @Published var hasLiDAR = false
     @Published var supported = true
+    @Published var macConnected = false
     @Published var coverage = Set<Int>()                 // viewing-direction cells seen so far
     @Published var lastExport: URL?
+    @Published var macBacklog = ""                       // e.g. "212 full-size photos still sending"
+    @Published var scans: [ScanInfo] = []                // earlier scans on this phone that can be added to
+    @Published var resumed = false
+    private var resumeName: String?
 
     static let yawCells = 12, pitchCells = 3
     let session = ARSession()
     private let queue = DispatchQueue(label: "capture", qos: .userInitiated)
+    private let streamer = Streamer()
     private let ci = CIContext()
     private var dir: URL?
     private var frames: [FrameMeta] = []
@@ -56,6 +68,90 @@ final class CaptureModel: NSObject, ObservableObject, ARSessionDelegate {
         super.init()
         session.delegate = self
         session.delegateQueue = queue
+        streamer.onClient = { [weak self] up in
+            DispatchQueue.main.async { self?.macConnected = up; if !up { self?.macBacklog = "" } }
+            if up { self?.queue.async { self?.streamer.sendLive(1, self?.helloData() ?? Data()) } }
+        }
+        streamer.onMessage = { [weak self] type, body in
+            if type == 5, let j = try? JSONSerialization.jsonObject(with: body) as? [String: Any], let ids = j["have"] as? [Int] {
+                self?.queue.async { self?.sendMissing(have: Set(ids)) }
+            }
+        }
+        streamer.onBacklog = { [weak self] live, bulk in
+            DispatchQueue.main.async { self?.macBacklog = bulk + live > 0 ? "\(bulk) full-size photos still sending" : "" }
+        }
+        streamer.start()
+        refreshScans()
+    }
+
+    // MARK: streaming to the Mac
+    private func helloData() -> Data {
+        let h: [String: Any] = ["scan": dir?.lastPathComponent ?? "", "device": UIDevice.current.model,
+                                "hasLiDAR": ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth),
+                                "imageWidth": imgSize.w, "imageHeight": imgSize.h]
+        return (try? JSONSerialization.data(withJSONObject: h)) ?? Data()
+    }
+
+    /// Small preview photo (about 640 px wide) for the live view; the full-size photo follows later as bulk.
+    private func smallJPEG(_ image: CIImage) -> Data? {
+        let s = 640 / max(1, image.extent.width)
+        return ci.jpegRepresentation(of: image.transformed(by: CGAffineTransform(scaleX: s, y: s)), colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                     options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.6])
+    }
+
+    /// Live packet now, full-size photo whenever the cable is idle.
+    private func stream(_ f: FrameMeta, small: Data, depth: Data?, points: Data?, in dir: URL) {
+        let w = WireFrame(frame: f, jpegBytes: small.count, depthBytes: depth?.count ?? 0, pointBytes: points?.count ?? 0)
+        streamer.sendLive(2, wirePayload(w, jpeg: small, depth: depth, points: points))
+        let url = dir.appendingPathComponent(f.image)
+        streamer.enqueueBulk(id: f.id) { try? Data(contentsOf: url) }
+    }
+
+    /// The Mac told us which frames it already holds completely; send it the rest (new scan, or after a reconnect).
+    private func sendMissing(have: Set<Int>) {
+        guard let dir = dir else { return }
+        let todo = frames.filter { !have.contains($0.id) }
+        DispatchQueue.global(qos: .utility).async { [self] in
+            for f in todo {
+                guard let img = CIImage(contentsOf: dir.appendingPathComponent(f.image)), let small = smallJPEG(img) else { continue }
+                let depth = f.depth.flatMap { try? Data(contentsOf: dir.appendingPathComponent($0)) }
+                let base = ((f.image as NSString).lastPathComponent as NSString).deletingPathExtension
+                let pts = try? Data(contentsOf: dir.appendingPathComponent("points/\(base).f32"))
+                stream(f, small: small, depth: depth, points: pts, in: dir)
+            }
+        }
+    }
+
+    // MARK: earlier scans (add to a scan)
+    private var docs: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
+    func refreshScans() {
+        let names = ((try? FileManager.default.contentsOfDirectory(atPath: docs.path)) ?? []).filter { $0.hasPrefix("Scan-") && !$0.hasSuffix(".zip") }.sorted().reversed()
+        let list: [ScanInfo] = names.compactMap { n in
+            let d = docs.appendingPathComponent(n)
+            guard let data = try? Data(contentsOf: d.appendingPathComponent("meta.json")), let m = try? JSONDecoder().decode(ScanMeta.self, from: data) else { return nil }
+            return ScanInfo(name: n, frames: m.frames.count, canResume: FileManager.default.fileExists(atPath: d.appendingPathComponent("worldmap.arworldmap").path))
+        }
+        DispatchQueue.main.async { self.scans = Array(list) }
+    }
+
+    /// Continue an earlier scan: reload ARKit's saved map so new frames share the old world coordinates.
+    func resume(_ info: ScanInfo) {
+        let root = docs.appendingPathComponent(info.name, isDirectory: true)
+        guard let md = try? Data(contentsOf: root.appendingPathComponent("meta.json")), let m = try? JSONDecoder().decode(ScanMeta.self, from: md),
+              let wd = try? Data(contentsOf: root.appendingPathComponent("worldmap.arworldmap")),
+              let map = try? NSKeyedUnarchiver.unarchivedObject(ofClass: ARWorldMap.self, from: wd) else {
+            DispatchQueue.main.async { self.status = "That scan has no saved room map, so it cannot be added to." }; return }
+        for sub in ["frames", "depth", "points"] { try? FileManager.default.createDirectory(at: root.appendingPathComponent(sub), withIntermediateDirectories: true) }
+        let cfg = ARWorldTrackingConfiguration()
+        if ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) { cfg.frameSemantics.insert(.sceneDepth) }
+        cfg.initialWorldMap = map
+        queue.sync { dir = root; frames = m.frames; lastKept = nil; prev = nil; imgSize = (m.imageWidth, m.imageHeight)
+            if streamer.connected { streamer.sendLive(1, helloData()) } }
+        session.run(cfg, options: [.resetTracking, .removeExistingAnchors])
+        DispatchQueue.main.async {
+            self.frameCount = m.frames.count; self.coverage = []; self.lastExport = nil; self.recording = true; self.resumed = true
+            self.status = "Aim at the area you scanned before until ARKit recognises it. Frames are only added once it does."
+        }
     }
 
     func startPreview() {
@@ -86,9 +182,11 @@ final class CaptureModel: NSObject, ObservableObject, ARSessionDelegate {
             .appendingPathComponent("Scan-" + f.string(from: Date()), isDirectory: true)
         try? FileManager.default.createDirectory(at: root.appendingPathComponent("frames"), withIntermediateDirectories: true)
         try? FileManager.default.createDirectory(at: root.appendingPathComponent("depth"), withIntermediateDirectories: true)
-        queue.sync { dir = root; frames = []; lastKept = nil; prev = nil }
+        try? FileManager.default.createDirectory(at: root.appendingPathComponent("points"), withIntermediateDirectories: true)
+        queue.sync { dir = root; frames = []; lastKept = nil; prev = nil
+            if streamer.connected { streamer.sendLive(1, helloData()) } }
         DispatchQueue.main.async {
-            self.frameCount = 0; self.coverage = []; self.lastExport = nil; self.recording = true
+            self.frameCount = 0; self.coverage = []; self.lastExport = nil; self.recording = true; self.resumed = false
             self.status = "Recording. Walk slowly along the walls, then a loop nearer the middle. Aim at walls, floor and ceiling."
         }
     }
@@ -101,11 +199,21 @@ final class CaptureModel: NSObject, ObservableObject, ARSessionDelegate {
                                 imageWidth: imgSize.w, imageHeight: imgSize.h, frames: frames)
             if let data = try? JSONEncoder().encode(meta) { try? data.write(to: dir.appendingPathComponent("meta.json")) }
             if !meta.hasLiDAR { try? FileManager.default.removeItem(at: dir.appendingPathComponent("depth")) }
-            let zip = zipFolder(dir)
-            self.dir = nil
-            DispatchQueue.main.async {
-                self.lastExport = zip ?? dir
-                self.status = "Saved \(meta.frames.count) frames. Share the file to your Mac (AirDrop works)."
+            let finish: () -> Void = { [self] in
+                let zip = zipFolder(dir)
+                queue.async { self.dir = nil }
+                refreshScans()
+                DispatchQueue.main.async {
+                    self.lastExport = zip ?? dir; self.resumed = false
+                    self.status = "Saved \(meta.frames.count) frames. Share the file to your Mac (AirDrop works)."
+                }
+            }
+            // ARKit's map of the room lets a later session continue in the same coordinates ("Add to scan").
+            session.getCurrentWorldMap { map, _ in
+                if let map = map, let data = try? NSKeyedArchiver.archivedData(withRootObject: map, requiringSecureCoding: true) {
+                    try? data.write(to: dir.appendingPathComponent("worldmap.arworldmap"))
+                }
+                finish()
             }
         }
     }
@@ -127,7 +235,9 @@ final class CaptureModel: NSObject, ObservableObject, ARSessionDelegate {
         let m = frame.camera.transform
         defer { prev = (frame.timestamp, m) }
         guard case .normal = frame.camera.trackingState else {
-            DispatchQueue.main.async { self.status = "Tracking is poor. Slow down and aim at something with detail." }
+            if case .limited(.relocalizing) = frame.camera.trackingState {
+                DispatchQueue.main.async { self.status = "Looking for the room you scanned before. Aim at that area and move slowly." }
+            } else { DispatchQueue.main.async { self.status = "Tracking is poor. Slow down and aim at something with detail." } }
             return
         }
         // speed since the previous frame
@@ -166,10 +276,23 @@ final class CaptureModel: NSObject, ObservableObject, ARSessionDelegate {
             depthName = "depth/\(name).f32"; dw = w; dh = h
             try? data.write(to: dir.appendingPathComponent(depthName!))
         }
+        // ARKit's tracked feature points (world coordinates) give the Mac a live sparse picture of the room.
+        var pointData: Data?
+        if let fp = frame.rawFeaturePoints?.points, !fp.isEmpty {
+            let step = max(1, fp.count / 400)
+            var flatPts = [Float](); flatPts.reserveCapacity(400 * 3)
+            for i in stride(from: 0, to: fp.count, by: step) { flatPts += [fp[i].x, fp[i].y, fp[i].z] }
+            pointData = flatPts.withUnsafeBufferPointer { Data(buffer: $0) }
+            try? pointData!.write(to: dir.appendingPathComponent("points/\(name).f32"))
+        }
         let t = frame.camera.transform, K = frame.camera.intrinsics
         frames.append(FrameMeta(id: id, image: "frames/\(name).jpg", depth: depthName, depthWidth: dw, depthHeight: dh,
                                 transform: flat(t), intrinsics: flat3(K)))
         lastKept = t
+        if streamer.connected, let fm = frames.last, let small = smallJPEG(ciImage) {
+            let depthData = depthName.flatMap { try? Data(contentsOf: dir.appendingPathComponent($0)) }
+            stream(fm, small: small, depth: depthData, points: pointData, in: dir)
+        }
         let cell = viewCell(t)
         DispatchQueue.main.async { self.frameCount = id; self.coverage.insert(cell) }
     }

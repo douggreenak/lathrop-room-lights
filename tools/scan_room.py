@@ -104,11 +104,12 @@ def has_nvidia():
     return shutil.which('nvidia-smi') is not None
 
 def build_roomscan(out_dir):
-    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mac', 'roomscan', 'main.swift')
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mac', 'roomscan')
+    srcs = sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith('.swift'))
     exe = os.path.join(out_dir, 'roomscan')
-    if not os.path.isfile(exe) or os.path.getmtime(exe) < os.path.getmtime(src):
+    if not os.path.isfile(exe) or os.path.getmtime(exe) < max(os.path.getmtime(f) for f in srcs):
         print('Building the Mac scanner (one time)...')
-        run(['swiftc', '-O', src, os.path.join(os.path.dirname(src), 'select.swift'), '-o', exe])
+        run(['swiftc', '-O'] + srcs + ['-o', exe])
     return exe
 
 def phone_capture(path, out_dir):
