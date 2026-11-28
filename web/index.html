@@ -8,14 +8,14 @@
 <style>
 /* ===== Material 3 Expressive: tokens (baseline tonal palette, light + dark) ===== */
 :root {
-  --primary:#6750A4; --on-primary:#fff; --primary-container:#EADDFF; --on-primary-container:#21005D;
-  --secondary:#625B71; --secondary-container:#E8DEF8; --on-secondary-container:#1D192B;
-  --tertiary:#7D5260; --tertiary-container:#FFD8E4; --on-tertiary-container:#31111D;
-  --error:#B3261E; --on-error:#fff; --error-container:#F9DEDC; --on-error-container:#410E0B;
+  --primary:#00668B; --on-primary:#fff; --primary-container:#C4E7FF; --on-primary-container:#001E2E;
+  --secondary:#4E616D; --secondary-container:#D1E5F4; --on-secondary-container:#091E28;
+  --tertiary:#795900; --tertiary-container:#FFDEA0; --on-tertiary-container:#261A00;
+  --error:#BA1A1A; --on-error:#fff; --error-container:#FFDAD4; --on-error-container:#410002;
   --ok-container:#C8EFD3; --on-ok-container:#00210F; --ok:#1B6B3A;
-  --surface:#FEF7FF; --on-surface:#1D1B20; --on-surface-variant:#49454F;
-  --outline:#79747E; --outline-variant:#CAC4D0;
-  --sc-lowest:#fff; --sc-low:#F7F2FA; --sc:#F3EDF7; --sc-high:#ECE6F0; --sc-highest:#E6E0E9;
+  --surface:#F7F9FC; --on-surface:#181C20; --on-surface-variant:#41484D;
+  --outline:#71787E; --outline-variant:#C0C7CD;
+  --sc-lowest:#fff; --sc-low:#F1F4F8; --sc:#EBEEF2; --sc-high:#E5E8EC; --sc-highest:#E0E3E7;
   --shadow:0 1px 2px rgba(0,0,0,.2),0 2px 6px 2px rgba(0,0,0,.1);
   /* shape scale */
   --r-sm:12px; --r-md:16px; --r-lg:20px; --r-xl:28px; --r-2xl:40px; --r-3xl:48px;
@@ -25,14 +25,14 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --primary:#D0BCFF; --on-primary:#381E72; --primary-container:#4F378B; --on-primary-container:#EADDFF;
-    --secondary:#CCC2DC; --secondary-container:#4A4458; --on-secondary-container:#E8DEF8;
-    --tertiary:#EFB8C8; --tertiary-container:#633B48; --on-tertiary-container:#FFD8E4;
-    --error:#F2B8B5; --on-error:#601410; --error-container:#8C1D18; --on-error-container:#F9DEDC;
+    --primary:#82CFFF; --on-primary:#00344A; --primary-container:#004C69; --on-primary-container:#C4E7FF;
+    --secondary:#B5C9D7; --secondary-container:#354A54; --on-secondary-container:#D1E5F4;
+    --tertiary:#F5BD48; --tertiary-container:#5B4300; --on-tertiary-container:#FFDEA0;
+    --error:#FFB4AB; --on-error:#690005; --error-container:#93000A; --on-error-container:#FFDAD6;
     --ok-container:#0F5223; --on-ok-container:#C8EFD3; --ok:#7FDB9A;
-    --surface:#141218; --on-surface:#E6E0E9; --on-surface-variant:#CAC4D0;
-    --outline:#938F99; --outline-variant:#49454F;
-    --sc-lowest:#0F0D13; --sc-low:#1D1B20; --sc:#211F26; --sc-high:#2B2930; --sc-highest:#36343B;
+    --surface:#101418; --on-surface:#E0E3E7; --on-surface-variant:#C0C7CD;
+    --outline:#8B9298; --outline-variant:#41484D;
+    --sc-lowest:#0B0F12; --sc-low:#181C20; --sc:#1C2024; --sc-high:#272A2F; --sc-highest:#313539;
     --shadow:0 1px 3px rgba(0,0,0,.5),0 4px 8px 3px rgba(0,0,0,.3);
   }
 }
@@ -147,7 +147,7 @@ main { max-width:1040px; margin:0 auto; padding:8px 24px; display:grid; grid-tem
 /* ===== text fields (outlined) ===== */
 .field { position:relative; min-width:0; }
 .field input, .field select { width:100%; height:56px; padding:20px 16px 4px; font:inherit; color:var(--on-surface); background:var(--sc-lowest); border:1px solid var(--outline); border-radius:var(--r-sm); transition:border-color .2s,border-radius .3s var(--spring); appearance:none; }
-.field select { padding-right:40px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2379747E'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; }
+.field select { padding-right:40px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2371787E'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; }
 .field input:hover, .field select:hover { border-color:var(--on-surface); }
 .field input:focus, .field select:focus { outline:2px solid var(--primary); outline-offset:-2px; border-color:var(--primary); border-radius:var(--r-md); }
 .field label { position:absolute; left:16px; top:8px; font-size:12px; font-weight:500; color:var(--on-surface-variant); pointer-events:none; }
@@ -206,6 +206,35 @@ pre { margin:0 0 16px; padding:12px 16px; border-radius:var(--r-sm); background:
   .conn .lbl { display:none; } .bar .btn.lg { height:44px; padding:0 18px; font-size:15px; } .bar { gap:10px; } .brand h1 { font-size:20px; } .savebar { padding-left:16px; gap:8px; }
 }
 @media (max-width:520px) { .field input[type=time]::-webkit-calendar-picker-indicator { display:none; } .field input[type=time] { font-size:14px; } }
+/* ===== room (3D) ===== */
+.viewer { position:relative; width:100%; aspect-ratio:16/10; min-height:300px; max-height:72vh; border-radius:var(--r-xl); overflow:hidden; background:radial-gradient(120% 120% at 50% 30%,#232b31,#0d1114); touch-action:none; }
+.viewer canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+#ov { cursor:grab; } #ov.place { cursor:crosshair; } #ov.drag { cursor:grabbing; }
+.vhint { position:absolute; left:12px; right:12px; top:12px; z-index:2; display:flex; align-items:center; gap:8px; padding:4px 4px 4px 18px; border-radius:var(--r-lg); background:var(--primary-container); color:var(--on-primary-container); font-weight:500; }
+.vhint[hidden] { display:none; }
+.vhint span { flex:1; padding:6px 0; }
+.vempty { position:absolute; inset:0; z-index:1; display:grid; place-content:center; justify-items:center; text-align:center; gap:6px; padding:24px; color:#c0c7cd; pointer-events:none; }
+.vempty b { font-size:20px; color:#e0e3e7; }
+.vempty[hidden] { display:none; }
+.vlegend { position:absolute; left:12px; bottom:10px; z-index:2; font-size:12px; color:#c0c7cd; opacity:.85; pointer-events:none; text-shadow:0 1px 2px #000; }
+.lrow { display:grid; grid-template-columns:minmax(120px,2fr) minmax(130px,2fr) minmax(84px,1fr) minmax(84px,1fr) auto; gap:12px; align-items:start; background:var(--sc-high); padding:12px; border-radius:var(--r-lg); transition:border-radius .4s var(--spring),background .2s; }
+.lrow.sel { background:var(--primary-container); color:var(--on-primary-container); border-radius:var(--r-md); }
+.lrow .lacts { display:flex; gap:4px; margin-top:8px; align-items:center; }
+.lrow .lmeta { grid-column:1/-1; font-size:13px; color:var(--on-surface-variant); margin:-4px 0 0 4px; }
+.lrow.sel .lmeta { color:inherit; opacity:.85; }
+.lrow .err, .orow .err { grid-column:1/-1; color:var(--error); font-size:13px; font-weight:500; margin:-4px 0 0 4px; }
+.lrow .err:empty, .orow .err:empty { display:none; }
+.lrow .warn { grid-column:1/-1; font-size:13px; font-weight:500; color:var(--tertiary); margin:-4px 0 0 4px; }
+.lrow .warn:empty { display:none; }
+.orow { display:grid; grid-template-columns:minmax(120px,2fr) minmax(90px,1fr) minmax(90px,1fr) auto; gap:12px; align-items:start; background:var(--sc-high); padding:12px; border-radius:var(--r-lg); }
+.orow .iconbtn { margin-top:8px; }
+.switch { display:flex; align-items:flex-start; gap:12px; cursor:pointer; }
+.switch input { width:22px; height:22px; margin:2px 0 0; accent-color:var(--primary); flex:none; }
+.steps { margin:0; padding-left:20px; display:grid; gap:8px; } .steps code { background:var(--sc-highest); padding:1px 6px; border-radius:6px; font:13px ui-monospace,Menlo,monospace; }
+@media (max-width:720px) {
+  .lrow { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; } .lrow .lacts { grid-column:1/-1; margin-top:0; justify-content:flex-end; }
+  .orow { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px; gap:8px; } .orow .f-name { grid-column:1/3; } .orow .iconbtn { grid-column:3; grid-row:1; }
+}
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition-duration:.01ms !important; } }
 </style>
 </head>
@@ -219,6 +248,7 @@ pre { margin:0 0 16px; padding:12px 16px; border-radius:var(--r-sm); background:
 
 <nav class="tabs" role="tablist" aria-label="Sections">
   <button class="tab" role="tab" id="tab-control" data-view="control" aria-selected="true">Control</button>
+  <button class="tab" role="tab" id="tab-room" data-view="room" aria-selected="false">Room</button>
   <button class="tab" role="tab" id="tab-schedule" data-view="schedule" aria-selected="false">Schedules</button>
   <button class="tab" role="tab" id="tab-setup" data-view="setup" aria-selected="false">Setup</button>
 </nav>
@@ -262,6 +292,60 @@ pre { margin:0 0 16px; padding:12px 16px; border-radius:var(--r-sm); background:
       <div class="sec-head"><h2>Day type right now</h2><p>Pick a schedule for today (for example a short day). “Automatic” follows the weekly pattern. This resets if the controller restarts.</p></div>
       <div class="fchips" id="overrideChips"></div>
     </div>
+  </section>
+
+  <!-- ========== ROOM (3D) ========== -->
+  <section class="view" id="view-room" role="tabpanel" aria-labelledby="tab-room" hidden>
+    <div class="card">
+      <div class="sec-head"><h2>3D room</h2><p>A colored 3D model of the room, built from a video. Place each light where it hangs, then map it to an Arduino output below.</p></div>
+      <div class="row">
+        <button class="btn tonal" id="openModel"><svg class="i" viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg>Open model…</button>
+        <input type="file" id="modelIn" accept=".ply" hidden>
+        <button class="btn text" id="sampleRoom">Try a sample room</button>
+        <span class="grow"></span>
+        <button class="btn filled" id="placeBtn" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>Place lights</button>
+      </div>
+      <div class="viewer" id="viewer">
+        <canvas id="gl"></canvas><canvas id="ov"></canvas>
+        <div class="vhint" id="vhint" hidden><span id="vhintText"></span><button class="btn text" id="vhintCancel">Done</button></div>
+        <div class="vempty" id="vempty"><b>No room model yet</b><span>Open a .ply model made from a video of the room (steps below), or try the sample room.</span></div>
+        <div class="vlegend" id="vlegend" hidden>Drag to turn · Shift-drag to move · scroll to zoom or walk forward (Inside view)</div>
+      </div>
+      <div class="row" id="modelTools">
+        <button class="btn tonal" id="btnFloor" disabled>Set floor</button>
+        <button class="btn tonal" id="btnSize" disabled>Set size</button>
+        <button class="btn outlined" id="btnTurn" disabled>Turn 90°</button>
+        <button class="btn outlined" id="btnFlip" disabled>Flip upside-down</button>
+        <button class="btn tonal" id="btnInside" disabled>Inside view</button>
+        <button class="btn outlined" id="btnReset" disabled>Reset view</button>
+        <button class="btn outlined" id="btnTop" disabled>Top view</button>
+        <button class="btn outlined" id="btnSave" disabled>Save model…</button>
+        <span class="grow"></span>
+        <button class="btn text danger" id="btnRemove" disabled>Remove model</button>
+      </div>
+      <p class="hint" id="modelInfo">The model stays in this browser. Only the light positions and pin mapping go to the controller.</p>
+    </div>
+
+    <div class="card">
+      <div class="sec-head"><div class="row"><h2>Lights</h2><span class="chip" style="background:var(--secondary-container);color:var(--on-secondary-container)" id="lightCount">0 lights</span></div><p id="lightsNote">Press “Place lights”, then click the model where each light is. Drag a light in the 3D view to move it.</p></div>
+      <div id="lightList" style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head"><h2>Arduino outputs</h2><p>The strip connectors on the Mega. “Data” is the pin the strip’s data wire is on. The pins below are from the recovered program and are unconfirmed, so check them against the wiring.</p></div>
+      <div id="outList" style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px"></div>
+      <div class="row"><button class="btn tonal" id="addOut"><svg class="i" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Add output</button></div>
+      <label class="switch" for="perLight"><input type="checkbox" id="perLight"><span><b>Send per-light commands to the Mega</b><br><span class="hint">Leave off unless the Mega runs the per-light program (<code>mega/per_light</code>). The original Mega program would misread these commands as mode letters.</span></span></label>
+    </div>
+
+    <details><summary>How to make the model from a video</summary>
+      <ol class="steps" style="padding-bottom:16px">
+        <li>Film the room slowly with a phone: walk a loop along the walls, then a second loop closer to the middle, pointing at walls, floor and ceiling. Keep the lights on, avoid fast turns, and let each view overlap the last. One to three minutes is plenty.</li>
+        <li>On a computer with <b>ffmpeg</b> and <b>COLMAP</b> installed, run <code>python3 tools/scan_room.py room.mp4 -o scan</code>. It takes frames from the video and builds a colored 3D model, <code>scan/room.ply</code>. This can take from several minutes to a couple of hours.</li>
+        <li>Press <b>Open model…</b> and choose <code>room.ply</code>.</li>
+        <li>Press <b>Set floor</b> and click three spots on the floor (spread apart) so the model stands upright. Press <b>Set size</b>, click the two ends of something you can measure (a door, a ceiling-to-floor height), and type the real length.</li>
+      </ol>
+    </details>
   </section>
 
   <!-- ========== SCHEDULES ========== -->
@@ -322,6 +406,12 @@ pre { margin:0 0 16px; padding:12px 16px; border-radius:var(--r-sm); background:
   <div class="field"><input id="newName" maxlength="20" autocomplete="off" required><label for="newName">Name</label></div>
   <div class="actions"><button class="btn text" value="cancel" formnovalidate id="newCancel">Cancel</button><button class="btn filled" value="ok" id="newOk">Create</button></div>
 </form></dialog>
+<dialog id="dlgScale"><form method="dialog" id="scaleForm">
+  <h3>How long is that?</h3><p id="scaleText">Type the real length between the two points you clicked.</p>
+  <div class="field"><input id="scaleLen" type="number" step="any" min="0.01" autocomplete="off" required><label for="scaleLen" id="scaleLbl">Length</label></div>
+  <div class="row" style="margin-top:12px"><label class="hint" for="unitPick">Units</label><div class="field" style="min-width:140px"><select id="unitPick"><option value="ft">Feet</option><option value="m">Meters</option></select><label for="unitPick">Show lengths in</label></div></div>
+  <div class="actions"><button class="btn text" value="cancel" formnovalidate id="scaleCancel">Cancel</button><button class="btn filled" value="ok" id="scaleOk">Apply</button></div>
+</form></dialog>
 <dialog id="dlgDel"><form method="dialog">
   <h3>Delete day type?</h3><p id="delText"></p>
   <div class="actions"><button class="btn text" value="cancel" id="delCancel">Cancel</button><button class="btn filled danger" value="ok" id="delOk" style="background:var(--error);color:var(--on-error)">Delete</button></div>
@@ -330,30 +420,72 @@ pre { margin:0 0 16px; padding:12px 16px; border-radius:var(--r-sm); background:
 <script>
 'use strict';
 /* ===================== data ===================== */
-const GRAD_RAINBOW = 'conic-gradient(#f44336,#ff9800,#ffeb3b,#4caf50,#2196f3,#9c27b0,#f44336)';
+const GRAD_RAINBOW = 'conic-gradient(#f44336,#ff9800,#ffeb3b,#4caf50,#00bcd4,#2196f3,#f44336)';
+const SW_NEUTRAL = 'conic-gradient(#8e979e,#c9d0d5,#8e979e)';   // neutral stand-in for the lights' hardware color; this page uses no pink or purple
 const MODE_GROUPS = [
   { name:'Automatic', wide:true, items:[
-    ['w','Normal','Follows the bell: purple at the start and end of class, then yellow and red before the bell','linear-gradient(135deg,#9C6BFF 50%,#35D07F 50%)'],
-    ['e','No Pass','Same as Normal, but purple the whole period (no passes out of the room)','linear-gradient(135deg,#9C6BFF 50%,#F2564B 50%)'] ]},
+    ['w','Normal','Follows the bell: purple at the start and end of class, then yellow and red before the bell','linear-gradient(135deg,#8e979e 50%,#35D07F 50%)'],
+    ['e','No Pass','Same as Normal, but purple the whole period (no passes out of the room)','linear-gradient(135deg,#8e979e 50%,#F2564B 50%)'] ]},
   { name:'Colors', items:[
-    ['s','Green','','#35D07F'],['i','Purple','','#9C6BFF'],['a','Red','','#F2564B'],['p','Blue','','#3F8CFF'],['o','White','','#FFFFFF'],['q','Off','','#2b2930'] ]},
+    ['s','Green','','#35D07F'],['i','Purple','',SW_NEUTRAL],['a','Red','','#F2564B'],['p','Blue','','#3F8CFF'],['o','White','','#FFFFFF'],['q','Off','','#2a2f33'] ]},
   { name:'Effects', items:[
     ['u','Rainbow','',GRAD_RAINBOW],['g','Lathrop','','linear-gradient(135deg,#1e66f5,#ffd23f)'],['j','Christmas','','linear-gradient(135deg,#d62828 50%,#2a9d4a 50%)'],
     ['x','Snow','','linear-gradient(160deg,#fff,#a9d6ff)'],['v','Fire','','linear-gradient(0deg,#ff3d00,#ffb300)'],['b','Rain','','linear-gradient(180deg,#5b8def,#1b3a8a)'] ]},
-  { name:'Sound (if connected)', items:[ ['k','Sound 1','','#8d8794'],['l','Sound 2','','#8d8794'],['m','Sound 3','','#8d8794'] ]}
+  { name:'Sound (if connected)', items:[ ['k','Sound 1','','#8a9096'],['l','Sound 2','','#8a9096'],['m','Sound 3','','#8a9096'] ]}
 ];
 const LETTERS = {}; MODE_GROUPS.forEach(g => g.items.forEach(m => LETTERS[m[0]] = { name:m[1], bg:m[3] }));
 LETTERS.r = { name:'Yellow warning', bg:'linear-gradient(135deg,#ffc400 50%,#F2564B 50%)' };
 LETTERS.t = { name:'Red warning', bg:'#F2564B' };
-LETTERS.e = { name:'No Pass (purple)', bg:LETTERS.e.bg };
+LETTERS.e = { name:'No Pass', bg:LETTERS.e.bg };
 const TZ = [
   ['Alaska','AKST9AKDT,M3.2.0,M11.1.0'],['Pacific','PST8PDT,M3.2.0,M11.1.0'],['Mountain','MST7MDT,M3.2.0,M11.1.0'],
   ['Central','CST6CDT,M3.2.0,M11.1.0'],['Eastern','EST5EDT,M3.2.0,M11.1.0'],['Arizona (no DST)','MST7'],['Hawaii (no DST)','HST10']
 ];
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DEFAULT_TZ = TZ[0][1];
+/* ===================== room: data + validation ===================== */
+const UNITS = { ft:{ k:0.3048, l:'ft' }, m:{ k:1, l:'m' } };
+const DEFAULT_OUTPUTS = () => [26, 32, 38, 44, 50].map((p, i) => ({ id:'o' + (i + 1), name:'Strip ' + (i + 1), data:p, clock:p + 1 }));
+const blankRoom = () => ({ perLight:false, units:'ft', outputs:DEFAULT_OUTPUTS(), lights:[] });
+function normRoom(r) {
+  const b = blankRoom(); r = r && typeof r === 'object' ? r : {};
+  const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
+  return {
+    perLight: !!r.perLight, units: UNITS[r.units] ? r.units : b.units,
+    outputs: Array.isArray(r.outputs) ? r.outputs.map((o, i) => ({ id:String(o.id || 'o' + (i + 1)), name:String(o.name || ''), data:num(o.data), clock:num(o.clock) })) : b.outputs,
+    lights: Array.isArray(r.lights) ? r.lights.map((l, i) => ({ id:String(l.id || 'l' + (i + 1)), name:String(l.name || 'Light ' + (i + 1)), x:+l.x || 0, y:+l.y || 0, z:+l.z || 0,
+      out:String(l.out || ''), start:num(l.start) ?? 0, count:num(l.count) ?? 1 })) : []
+  };
+}
+const r3 = v => Math.round(v * 1000) / 1000;
+function roomToDevice() {
+  const r = cfg.room;
+  return { perLight:r.perLight, units:r.units,
+    outputs:r.outputs.map(o => ({ id:o.id, name:o.name.trim(), data:o.data, clock:o.clock })),
+    lights:r.lights.map(l => ({ id:l.id, name:l.name.trim(), x:r3(l.x), y:r3(l.y), z:r3(l.z), out:l.out, start:l.start, count:l.count })) };
+}
+const outName = id => (cfg.room.outputs.find(o => o.id === id) || {}).name || '';
+function roomErrors() {   // -> { lights:{id:msg}, outs:{id:msg} }
+  const R = cfg.room, E = { lights:{}, outs:{} }, pinOK = p => Number.isInteger(p) && p >= 2 && p <= 69;
+  R.outputs.forEach(o => {
+    if (!o.name.trim()) E.outs[o.id] = 'Give this output a name.';
+    else if (!pinOK(o.data)) E.outs[o.id] = 'Data pin must be a whole number from 2 to 69 (pins 0 and 1 are the serial line).';
+    else if (o.clock != null && (!pinOK(o.clock) || o.clock === o.data)) E.outs[o.id] = 'Clock pin must be a different pin from 2 to 69, or blank.';
+    else { const d = R.outputs.find(x => x !== o && x.data === o.data); if (d) E.outs[o.id] = `Data pin ${o.data} is already used by “${d.name}”.`; }
+  });
+  R.lights.forEach(l => {
+    if (!l.name.trim()) { E.lights[l.id] = 'Give this light a name.'; return; }
+    if (!l.out) return;
+    if (!Number.isInteger(l.start) || l.start < 0) { E.lights[l.id] = 'First pixel must be 0 or more.'; return; }
+    if (!Number.isInteger(l.count) || l.count < 1) { E.lights[l.id] = 'Pixel count must be 1 or more.'; return; }
+    const o = R.lights.find(x => x !== l && x.out === l.out && x.start < l.start + l.count && l.start < x.start + x.count && R.lights.indexOf(x) < R.lights.indexOf(l));
+    if (o) E.lights[l.id] = `Uses the same pixels as “${o.name}” on ${outName(l.out)}.`;
+  });
+  return E;
+}
+
 const blank = () => ({ tz:DEFAULT_TZ, mode:'w', week:['','MonFri','Tuesday','Wednesday','Thursday','MonFri',''],
-                       days:{ MonFri:[], Tuesday:[], Wednesday:[], Thursday:[], Short:[] } });
+                       days:{ MonFri:[], Tuesday:[], Wednesday:[], Thursday:[], Short:[] }, room:blankRoom() });
 let cfg = blank(), savedJson = '', curDay = 'MonFri', status = null, tab = 'control';
 let port = null, writer = null, connected = false, pending = [], pollTimer = null, deviceHasSchedule = false;
 
@@ -378,6 +510,7 @@ function showTab(t) {
   tab = t;
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.view === t));
   document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'view-' + t);
+  if (t === 'room') { camDirty = true; if (typeof resizeViewer === 'function') requestAnimationFrame(resizeViewer); }
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => showTab(b.dataset.view));
 
@@ -409,6 +542,7 @@ function setConn(on) {
   $('connectBtn').className = 'btn lg ' + (on ? 'outlined' : 'filled');
   document.querySelectorAll('#modes .tile, #overrideChips .fchip').forEach(b => b.disabled = !on);
   $('setClock').disabled = !on; $('download').disabled = !on;
+  document.querySelectorAll('#lightList .lrow').forEach(r => { const l = cfg.room.lights.find(x => x.id === r.dataset.id); r.querySelector('.ltest').disabled = !(on && l && l.out); });
   updateSaveBar();
 }
 async function readLoop() {
@@ -439,7 +573,8 @@ function request(text, re, ms = 3000) {
   });
 }
 async function onConnected() {
-  await pullConfig(true);
+  if (isDirty()) say('You have changes that are not on the controller yet. Press “Send to controller” to keep them or “Revert” to load what the controller has.', 'bad', 9000);
+  else await pullConfig(true);
   await pushClock();
   clearInterval(pollTimer);
   pollTimer = setInterval(() => connected && send('STATUS').catch(() => {}), 1000);
@@ -450,7 +585,7 @@ async function pullConfig(quiet) {
   try {
     const j = JSON.parse((await request('GET', /^CFG /)).slice(4));
     if (j.days) {
-      cfg = Object.assign(blank(), j); deviceHasSchedule = true; savedJson = JSON.stringify(toDevice());
+      cfg = Object.assign(blank(), j); cfg.room = normRoom(j.room); deviceHasSchedule = true; savedJson = JSON.stringify(toDevice());
       if (!Object.keys(cfg.days).includes(curDay)) curDay = Object.keys(cfg.days)[0];
       renderAll(); if (!quiet) say('Schedule loaded from the controller.', 'ok');
     } else { deviceHasSchedule = false; cfg = blank(); savedJson = JSON.stringify(toDevice()); renderAll(); if (!quiet) say('The controller has no schedule yet. Fill one in and send it.'); }
@@ -553,11 +688,11 @@ function renderSetup() {
   $('tzPick').innerHTML = TZ.map(t => `<option value="${t[1]}" ${t[1] === cfg.tz ? 'selected' : ''}>${t[0]}</option>`).join('') + `<option value="custom" ${known ? '' : 'selected'}>Custom…</option>`;
   $('tzCustomWrap').hidden = !!known; $('tz').value = cfg.tz;
 }
-function renderAll() { renderOverride(); renderWeek(); renderDayChips(); renderPeriods(); renderSetup(); highlightModes(); updateSaveBar(); }
+function renderAll() { renderOverride(); renderWeek(); renderDayChips(); renderPeriods(); renderSetup(); renderOutputs(); renderLights(); highlightModes(); updateSaveBar(); }
 
 /* ===================== save bar ===================== */
 function toDevice() {
-  const out = { tz:cfg.tz, mode:cfg.mode, week:cfg.week, days:{} };
+  const out = { tz:cfg.tz, mode:cfg.mode, week:cfg.week, days:{}, room:roomToDevice() };
   for (const [d, rows] of Object.entries(cfg.days)) out.days[d] = [...rows].sort((a, b) => (toMin(a[1]) ?? 0) - (toMin(b[1]) ?? 0)).map(r => [r[0].trim(), r[1], r[2]]);
   return out;
 }
@@ -570,6 +705,8 @@ function updateSaveBar() {
 }
 function firstProblem() {
   for (const d of Object.keys(cfg.days)) { const e = periodErrors(d), k = Object.keys(e)[0]; if (k !== undefined) return { day:d, msg:`${d}: ${e[k]}` }; }
+  const re = roomErrors(), k = Object.values(re.lights)[0] || Object.values(re.outs)[0];
+  if (k) return { room:true, msg:'Room: ' + k };
   return null;
 }
 window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
@@ -634,7 +771,9 @@ $('tz').oninput = () => { cfg.tz = $('tz').value.trim() || DEFAULT_TZ; updateSav
 
 $('upload').onclick = async () => {
   const p = firstProblem();
-  if (p) { curDay = p.day; renderDayChips(); renderPeriods(); showTab('schedule'); return say('Fix this first: ' + p.msg, 'bad'); }
+  if (p) { if (p.room) showTab('room'); else { curDay = p.day; renderDayChips(); renderPeriods(); showTab('schedule'); } return say('Fix this first: ' + p.msg, 'bad'); }
+  const lim = status && status.fw >= 2 ? 15800 : 7800, size = ('SET ' + JSON.stringify(toDevice())).length;
+  if (size > lim) return say(`This is too big for the controller (${size} of ${lim} characters). Remove some lights${lim < 8000 ? ' or update the controller firmware, which allows more' : ''}.`, 'bad', 9000);
   try {
     const r = await request('SET ' + JSON.stringify(toDevice()), /^(OK|ERR)/, 5000);
     if (r.startsWith('OK')) { savedJson = JSON.stringify(toDevice()); deviceHasSchedule = true; updateSaveBar(); say('Schedule saved on the controller.', 'ok'); }
@@ -649,7 +788,7 @@ $('saveFile').onclick = () => {
 $('loadFile').onclick = () => $('fileIn').click();
 $('fileIn').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { const j = JSON.parse(await f.text()); if (!j.days || typeof j.days !== 'object') throw 0; cfg = Object.assign(blank(), j); curDay = Object.keys(cfg.days)[0]; renderAll(); say('File loaded. Press “Send to controller” to use it.', 'ok', 5000); }
+  try { const j = JSON.parse(await f.text()); if (!j.days || typeof j.days !== 'object') throw 0; cfg = Object.assign(blank(), j); cfg.room = normRoom(j.room); curDay = Object.keys(cfg.days)[0]; renderAll(); say('File loaded. Press “Send to controller” to use it.', 'ok', 5000); }
   catch { say('That file is not a schedule.', 'bad'); }
   e.target.value = '';
 };
@@ -661,7 +800,453 @@ if ('serial' in navigator) {
   }).catch(() => {});
 }
 
-buildWave(); renderModes(); savedJson = JSON.stringify(toDevice()); renderAll(); renderHero(); setConn(false);
+/* ===================== room: model store (IndexedDB) ===================== */
+const idb = (mode, fn) => new Promise((res, rej) => {
+  const r = indexedDB.open('lathrop-room', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onerror = () => rej(r.error);
+  r.onsuccess = () => { const tx = r.result.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); };
+});
+let saveWarned = false;
+const saveModel = () => M.n ? idb('readwrite', st => st.put({ name:M.name, pos:M.pos, col:M.col }, 'model')).catch(() => { if (!saveWarned) { saveWarned = true; say('This browser would not keep the model for next time. It will need to be opened again.', 'bad'); } }) : Promise.resolve();
+
+/* ===================== room: model loading ===================== */
+const M = { pos:null, col:null, n:0, name:'', c:[0, 0, 0], r:1, spacing:.02 };
+const MAX_POINTS = 1200000;
+const PLY_T = { char:1, uchar:1, int8:1, uint8:1, short:2, ushort:2, int16:2, uint16:2, int:4, uint:4, int32:4, uint32:4, float:4, float32:4, double:8, float64:8 };
+function parsePLY(buf) {
+  const u8 = new Uint8Array(buf), head = new TextDecoder('latin1').decode(u8.subarray(0, Math.min(u8.length, 65536)));
+  const k = head.indexOf('end_header');
+  if (!head.startsWith('ply') || k < 0) throw new Error('That is not a PLY file.');
+  const hEnd = head.indexOf('\n', k) + 1, els = []; let fmt = '';
+  head.slice(0, hEnd).split(/\r?\n/).forEach(l => {
+    const t = l.trim().split(/\s+/);
+    if (t[0] === 'format') fmt = t[1];
+    else if (t[0] === 'element') els.push({ name:t[1], n:+t[2], props:[] });
+    else if (t[0] === 'property' && els.length) els[els.length - 1].props.push(t[1] === 'list' ? { list:true } : { type:t[1], name:t[2] });
+  });
+  const v = els[0];
+  if (!v || v.name !== 'vertex' || !v.n) throw new Error('This PLY has no points in it.');
+  if (v.props.some(p => p.list || !PLY_T[p.type])) throw new Error('This PLY layout is not supported.');
+  const names = v.props.map(p => p.name), at = (...a) => { for (const n of a) { const i = names.indexOf(n); if (i >= 0) return i; } return -1; };
+  const ix = at('x'), iy = at('y'), iz = at('z'), ir = at('red', 'r', 'diffuse_red'), ig = at('green', 'g', 'diffuse_green'), ib = at('blue', 'b', 'diffuse_blue');
+  if (ix < 0 || iy < 0 || iz < 0) throw new Error('This PLY has no x, y, z positions.');
+  const step = Math.ceil(v.n / MAX_POINTS), cap = Math.ceil(v.n / step), pos = new Float32Array(cap * 3), col = new Uint8Array(cap * 3);
+  let n = 0; const hasCol = ir >= 0 && ig >= 0 && ib >= 0;
+  const put = (x, y, z, r, g, b) => { if (!isFinite(x + y + z)) return; pos[n * 3] = x; pos[n * 3 + 1] = y; pos[n * 3 + 2] = z; col[n * 3] = r; col[n * 3 + 1] = g; col[n * 3 + 2] = b; n++; };
+  if (fmt === 'ascii') {
+    const txt = new TextDecoder().decode(u8.subarray(hEnd)); let p = 0;
+    for (let i = 0; i < v.n; i++) {
+      let e = txt.indexOf('\n', p); if (e < 0) e = txt.length;
+      if (i % step === 0) { const t = txt.slice(p, e).trim().split(/\s+/).map(Number); const sc = v.props[ir] && /float|double/.test(v.props[ir].type) ? 255 : 1;
+        put(t[ix], t[iy], t[iz], hasCol ? t[ir] * sc : 170, hasCol ? t[ig] * sc : 170, hasCol ? t[ib] * sc : 170); }
+      p = e + 1;
+    }
+  } else {
+    const little = fmt === 'binary_little_endian'; if (!little && fmt !== 'binary_big_endian') throw new Error('Unknown PLY format.');
+    const dv = new DataView(buf), offs = []; let stride = 0; v.props.forEach(p => { offs.push(stride); stride += PLY_T[p.type]; });
+    if (hEnd + stride * v.n > buf.byteLength) throw new Error('The PLY file is cut short.');
+    const rd = (o, t) => { switch (t) {
+      case 'char': case 'int8': return dv.getInt8(o); case 'uchar': case 'uint8': return dv.getUint8(o);
+      case 'short': case 'int16': return dv.getInt16(o, little); case 'ushort': case 'uint16': return dv.getUint16(o, little);
+      case 'int': case 'int32': return dv.getInt32(o, little); case 'uint': case 'uint32': return dv.getUint32(o, little);
+      case 'float': case 'float32': return dv.getFloat32(o, little); default: return dv.getFloat64(o, little); } };
+    const cs = hasCol && /float|double/.test(v.props[ir].type) ? 255 : 1;
+    for (let i = 0; i < v.n; i += step) {
+      const b = hEnd + i * stride, f = j => rd(b + offs[j], v.props[j].type);
+      put(f(ix), f(iy), f(iz), hasCol ? f(ir) * cs : 170, hasCol ? f(ig) * cs : 170, hasCol ? f(ib) * cs : 170);
+    }
+  }
+  if (n < 10) throw new Error('This PLY has too few usable points.');
+  return { pos:pos.slice(0, n * 3), col:col.slice(0, n * 3), n, plain:!hasCol };
+}
+function grayByHeight(m) {   // models with no colors: shade by height so the room is still readable
+  let lo = Infinity, hi = -Infinity; for (let i = 1; i < m.pos.length; i += 3) { lo = Math.min(lo, m.pos[i]); hi = Math.max(hi, m.pos[i]); }
+  for (let i = 0; i < m.n; i++) { const t = (m.pos[i * 3 + 1] - lo) / ((hi - lo) || 1); m.col[i * 3] = 90 + t * 140; m.col[i * 3 + 1] = 120 + t * 110; m.col[i * 3 + 2] = 140 + t * 95; }
+}
+function computeBounds() {   // robust to stray points: uses the 2%..98% range
+  const step = Math.max(1, Math.floor(M.n / 20000)), lo = [], hi = [];
+  for (let a = 0; a < 3; a++) { const v = []; for (let i = 0; i < M.n; i += step) v.push(M.pos[i * 3 + a]); v.sort((x, y) => x - y); lo.push(v[Math.floor(v.length * .02)]); hi.push(v[Math.floor(v.length * .98)]); }
+  const d = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
+  M.ylo = lo[1]; M.yhi = hi[1];
+  M.c = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+  M.r = Math.max(1e-6, Math.hypot(d[0], d[1], d[2]) / 2);
+  M.spacing = Math.sqrt(Math.max(1e-12, 2 * (d[0] * d[1] + d[1] * d[2] + d[0] * d[2]) / M.n));
+}
+function setModel(m, name, keepView) {
+  M.pos = m.pos; M.col = m.col; M.n = m.n; M.name = name;
+  if (m.plain) grayByHeight(M);
+  computeBounds(); uploadGL();
+  if (!keepView) resetView();
+  renderRoomState(); saveModel();
+}
+async function loadModelFile(file) {
+  try { const m = parsePLY(await file.arrayBuffer()); setModel(m, file.name); say(`Loaded ${M.n.toLocaleString()} points.${m.plain ? ' This file has no colors, so it is shaded by height.' : ''}`, 'ok'); }
+  catch (e) { say(e.message || 'Could not read that file.', 'bad'); }
+}
+function sampleRoom() {   // a made-up classroom, 7 x 9 x 2.7 m, so the tools can be tried without a scan
+  let seed = 7; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const P = [], C = [], W = 3.5, D = 4.5, H = 2.7;
+  const add = (x, y, z, c) => { const n = (rnd() - .5) * 22; P.push(x + (rnd() - .5) * .006, y + (rnd() - .5) * .006, z + (rnd() - .5) * .006); C.push(Math.max(0, Math.min(255, c[0] + n)), Math.max(0, Math.min(255, c[1] + n)), Math.max(0, Math.min(255, c[2] + n))); };
+  const quad = (a, b, w, h, dens, f) => { const cnt = Math.round(w * h * dens); for (let i = 0; i < cnt; i++) { const u = rnd() * w, v = rnd() * h; f(a + u, b + v); } };
+  const wall = [205, 213, 200], wood = [176, 138, 90];
+  quad(-W, -D, 2 * W, 2 * D, 700, (x, z) => add(x, 0, z, (Math.floor((x + W) / .15) % 2) ? wood : [162, 126, 80]));   // floor
+  quad(-W, -D, 2 * W, 2 * D, 450, (x, z) => { const g = Math.abs((x + W) % .6) < .02 || Math.abs((z + D) % .6) < .02; add(x, H, z, g ? [150, 154, 158] : [233, 236, 238]); });   // ceiling tiles
+  quad(-W, 0, 2 * W, H, 600, (x, y) => { const bd = x > -1.5 && x < 1.5 && y > 1 && y < 2.2; add(x, y, -D, bd ? [250, 250, 250] : wall); });   // front wall + whiteboard
+  quad(-W, 0, 2 * W, H, 600, (x, y) => { const door = x > 1.5 && x < 2.4 && y < 2; add(x, y, D, door ? [122, 78, 45] : wall); });   // back wall + door
+  quad(-D, 0, 2 * D, H, 600, (z, y) => { const win = y > 1 && y < 2.2 && (Math.abs(z + 1.8) < .7 || Math.abs(z - 1.8) < .7); add(-W, y, z, win ? [143, 199, 238] : wall); });   // window wall
+  quad(-D, 0, 2 * D, H, 600, (z, y) => add(W, y, z, y < .9 ? [96, 125, 139] : wall));   // wainscot wall
+  const box = (x0, x1, y0, y1, z0, z1, c, d) => { quad(x0, z0, x1 - x0, z1 - z0, d, (x, z) => add(x, y1, z, c)); quad(x0, y0, x1 - x0, y1 - y0, d, (x, y) => { add(x, y, z0, c); add(x, y, z1, c); }); quad(z0, y0, z1 - z0, y1 - y0, d, (z, y) => { add(x0, y, z, c); add(x1, y, z, c); }); };
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { const x = -2.6 + c * 1.9, z = -1.4 + r * 1.9; box(x, x + 1.2, .72, .76, z, z + .6, [190, 150, 95], 900); box(x + .05, x + .09, 0, .72, z + .05, z + .09, [90, 96, 100], 900); box(x + 1.11, x + 1.15, 0, .72, z + .05, z + .09, [90, 96, 100], 900); }
+  box(-1.0, 1.0, .72, .78, -3.7, -3.0, [120, 84, 52], 900); box(2.6, 3.4, 0, 1.0, -4.4, -3.4, [70, 120, 160], 700);
+  setModel({ pos:Float32Array.from(P), col:Uint8Array.from(C), n:P.length / 3 }, 'Sample room');
+}
+
+/* ===================== room: 3D math, camera ===================== */
+const cam = { yaw:.6, pitch:.35, dist:5, t:[0, 0, 0], look:false };   // look: first-person (camera stands at t and turns)
+const FOV = 50 * Math.PI / 180;
+let VP = new Float32Array(16), vw = 300, vh = 200, dpr = 1, camDirty = true;
+const mat = { mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; } };
+function camEye() { const cp = Math.cos(cam.pitch); return [cam.t[0] + cam.dist * cp * Math.sin(cam.yaw), cam.t[1] + cam.dist * Math.sin(cam.pitch), cam.t[2] + cam.dist * cp * Math.cos(cam.yaw)]; }
+function camMatrix() {
+  const e = camEye(), t = cam.t; let zx = e[0] - t[0], zy = e[1] - t[1], zz = e[2] - t[2], l = Math.hypot(zx, zy, zz); zx /= l; zy /= l; zz /= l;
+  let xx = zz, xz = -zx; l = Math.hypot(xx, xz) || 1; xx /= l; xz /= l;      // x = up(0,1,0) x z
+  const yx = zy * xz, yy = zz * xx - zx * xz, yz = -zy * xx;                    // y = z x x
+  const view = new Float32Array([xx, yx, zx, 0, 0, yy, zy, 0, xz, yz, zz, 0, -(xx * e[0] + xz * e[2]), -(yx * e[0] + yy * e[1] + yz * e[2]), -(zx * e[0] + zy * e[1] + zz * e[2]), 1]);
+  const n = Math.max(M.r * .005, .01), f = M.r * 60, a = vw / vh, q = 1 / Math.tan(FOV / 2);
+  return mat.mul(new Float32Array([q / a, 0, 0, 0, 0, q, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]), view);
+}
+function proj(x, y, z) {   // -> [screenX, screenY, w] in CSS pixels, or null behind the camera
+  const m = VP, w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w <= 1e-4) return null;
+  return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 * vw + vw / 2, vh / 2 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5 * vh, w];
+}
+function resetView() { cam.look = false; cam.yaw = .6; cam.pitch = .35; cam.dist = M.r * 2.1; cam.t = M.c.slice(); camDirty = true; }
+function topView() { cam.look = false; cam.yaw = 0; cam.pitch = 1.5; cam.dist = M.r * 2.4; cam.t = M.c.slice(); camDirty = true; }
+function insideView() { cam.look = true; cam.yaw = 0; cam.pitch = -.45; cam.dist = M.r * .004; cam.t = [M.c[0], M.ylo + (M.yhi - M.ylo) * .4, M.c[2]]; camDirty = true; }
+function dolly(amount) { const cp = Math.cos(cam.pitch); cam.t[0] -= Math.sin(cam.yaw) * cp * amount; cam.t[1] -= Math.sin(cam.pitch) * amount; cam.t[2] -= Math.cos(cam.yaw) * cp * amount; camDirty = true; }
+function pickPoint(sx, sy) {   // the model point under the cursor (a little in from the very front, to skip stray points)
+  if (!M.n) return null; const m = VP, R = 9, hits = [];
+  for (let i = 0; i < M.n; i++) {
+    const x = M.pos[i * 3], y = M.pos[i * 3 + 1], z = M.pos[i * 3 + 2], w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w <= 1e-4) continue;
+    const px = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 * vw + vw / 2 - sx; if (px > R || px < -R) continue;
+    const py = vh / 2 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5 * vh - sy; if (px * px + py * py > R * R) continue;
+    hits.push([w, i]);
+  }
+  if (hits.length < 3) return null;
+  hits.sort((a, b) => a[0] - b[0]); const i = hits[Math.floor((hits.length - 1) * .12)][1];
+  return [M.pos[i * 3], M.pos[i * 3 + 1], M.pos[i * 3 + 2]];
+}
+
+/* ===================== room: WebGL ===================== */
+let gl = null, glProg = null, glBufP = null, glBufC = null, glLoc = {};
+function initGL() {
+  try { gl = $('gl').getContext('webgl', { antialias:false, alpha:false, preserveDrawingBuffer:true }); } catch {}
+  if (!gl) return;
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  glProg = gl.createProgram();
+  gl.attachShader(glProg, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec3 c;uniform mat4 m;uniform float s;varying vec3 v;void main(){gl_Position=m*vec4(p,1.);v=c;gl_PointSize=clamp(s/max(gl_Position.w,.05),2.,18.);}'));
+  gl.attachShader(glProg, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec3 v;void main(){vec2 d=gl_PointCoord-.5;if(dot(d,d)>.25)discard;gl_FragColor=vec4(v,1.);}'));
+  gl.linkProgram(glProg);
+  if (!gl.getProgramParameter(glProg, gl.LINK_STATUS)) { gl = null; return; }
+  glLoc = { p:gl.getAttribLocation(glProg, 'p'), c:gl.getAttribLocation(glProg, 'c'), m:gl.getUniformLocation(glProg, 'm'), s:gl.getUniformLocation(glProg, 's') };
+  glBufP = gl.createBuffer(); glBufC = gl.createBuffer();
+}
+function uploadGL() {
+  camDirty = true; if (!gl || !M.n) return;
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBufP); gl.bufferData(gl.ARRAY_BUFFER, M.pos, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBufC); gl.bufferData(gl.ARRAY_BUFFER, M.col, gl.STATIC_DRAW); camDirty = true;
+}
+function drawGL() {
+  if (!gl) return;
+  gl.viewport(0, 0, $('gl').width, $('gl').height); gl.clearColor(.055, .07, .085, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (!M.n) return;
+  gl.enable(gl.DEPTH_TEST); gl.useProgram(glProg);
+  gl.uniformMatrix4fv(glLoc.m, false, VP); gl.uniform1f(glLoc.s, Math.max(1.6, M.spacing * 1.7 * $('gl').height / (2 * Math.tan(FOV / 2))));
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBufP); gl.enableVertexAttribArray(glLoc.p); gl.vertexAttribPointer(glLoc.p, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBufC); gl.enableVertexAttribArray(glLoc.c); gl.vertexAttribPointer(glLoc.c, 3, gl.UNSIGNED_BYTE, true, 0, 0);
+  gl.drawArrays(gl.POINTS, 0, M.n);
+}
+
+/* ===================== room: light preview colors (no purple or pink anywhere on this page) ===================== */
+const PREVIEW = { s:'#35D07F', a:'#F2564B', p:'#3F8CFF', o:'#FFFFFF', q:'#3a4047', r:'#ffc400', t:'#F2564B', w:'#FFF1CC', e:'#FFF1CC', i:'#FFF1CC', k:'#8a9096', l:'#8a9096', m:'#8a9096' };
+function previewColor(i, t) {
+  const L = (status && status.letter && status.letter !== '-') ? status.letter : cfg.mode;
+  if (L === 'u') return `hsl(${(i * 40 + t * .04) % 220},90%,60%)`;
+  if (L === 'g') return i % 2 ? '#ffd23f' : '#1e66f5';
+  if (L === 'j') return i % 2 ? '#2a9d4a' : '#d62828';
+  if (L === 'x') return '#cfe8ff';
+  if (L === 'v') return i % 2 ? '#ffb300' : '#ff6a00';
+  if (L === 'b') return '#5b8def';
+  return PREVIEW[L] || '#FFF1CC';
+}
+
+/* ===================== room: overlay (grid, lights, picks) ===================== */
+let selLight = null, mode = null, picks = [], testing = {};
+const ovc = () => $('ov').getContext('2d');
+function drawOverlay(t) {
+  const c = ovc(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, vw, vh);
+  if (!M.n) return;
+  // floor grid at y = 0, 1 ft or 1 m spacing
+  const step = UNITS[cfg.room.units].k, ext = Math.ceil(M.r / step) * step, gx = Math.round(M.c[0] / step) * step, gz = Math.round(M.c[2] / step) * step, N = Math.min(40, Math.round(ext / step));
+  const gs = step * Math.max(1, Math.ceil(N / 20)); c.lineWidth = 1; c.strokeStyle = 'rgba(160,200,225,.16)'; c.beginPath();
+  for (let k = -N; k <= N; k += Math.round(gs / step)) {
+    const a = proj(gx + k * step, 0, gz - N * step), b = proj(gx + k * step, 0, gz + N * step), d = proj(gx - N * step, 0, gz + k * step), e = proj(gx + N * step, 0, gz + k * step);
+    if (a && b) { c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); } if (d && e) { c.moveTo(d[0], d[1]); c.lineTo(e[0], e[1]); }
+  }
+  c.stroke();
+  picks.forEach((p, i) => { const s = proj(p[0], p[1], p[2]); if (!s) return; c.strokeStyle = '#ffb300'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(s[0] - 9, s[1]); c.lineTo(s[0] + 9, s[1]); c.moveTo(s[0], s[1] - 9); c.lineTo(s[0], s[1] + 9); c.stroke(); c.fillStyle = '#ffb300'; c.font = '700 12px system-ui'; c.fillText(String(i + 1), s[0] + 10, s[1] - 8); });
+  if (mode === 'size' && picks.length === 2) { const a = proj(...picks[0]), b = proj(...picks[1]); if (a && b) { c.strokeStyle = '#ffb300'; c.lineWidth = 2; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } }
+  const lights = cfg.room.lights, many = lights.length > 24;
+  [...lights].sort((a, b) => (a.id === selLight) - (b.id === selLight)).forEach(l => {
+    const s = proj(l.x, l.y, l.z); if (!s) return; const i = lights.indexOf(l), sel = l.id === selLight, pulse = testing[l.id] ? 1 + .25 * Math.sin(t / 90) : 1;
+    const col = testing[l.id] ? '#ffffff' : previewColor(i, t), R = (sel ? 22 : 17) * pulse;
+    const g = c.createRadialGradient(s[0], s[1], 0, s[0], s[1], R * 1.9); g.addColorStop(0, col); g.addColorStop(.35, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.globalAlpha = .55; c.fillStyle = g; c.beginPath(); c.arc(s[0], s[1], R * 1.9, 0, 7); c.fill(); c.globalAlpha = 1;
+    c.fillStyle = col; c.strokeStyle = sel ? '#ffffff' : 'rgba(0,0,0,.55)'; c.lineWidth = sel ? 3 : 1.5; c.beginPath(); c.arc(s[0], s[1], 7, 0, 7); c.fill(); c.stroke();
+    if (sel || !many) { c.font = '600 12px system-ui,sans-serif'; const label = l.name || '?', tw = c.measureText(label).width; c.fillStyle = 'rgba(8,12,15,.72)'; c.beginPath(); c.roundRect(s[0] - tw / 2 - 6, s[1] + 12, tw + 12, 20, 10); c.fill(); c.fillStyle = '#fff'; c.fillText(label, s[0] - tw / 2, s[1] + 26); }
+  });
+}
+function hitLight(sx, sy) {
+  let best = null, bd = 18 * 18;
+  cfg.room.lights.forEach(l => { const s = proj(l.x, l.y, l.z); if (!s) return; const d = (s[0] - sx) ** 2 + (s[1] - sy) ** 2; if (d < bd) { bd = d; best = l; } });
+  return best;
+}
+
+/* ===================== room: interaction ===================== */
+const ptrs = new Map(); let drag = null;
+function hint(text) { $('vhint').hidden = !text; $('vhintText').textContent = text || ''; }
+function setMode(m) {
+  mode = m; picks = []; $('ov').classList.toggle('place', !!m);
+  $('placeBtn').textContent = ''; $('placeBtn').insertAdjacentHTML('beforeend', m === 'place' ? 'Stop placing' : '<svg class="i" viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>Place lights');
+  hint(m === 'place' ? 'Click the model where a light is. Click again for the next one.' : m === 'floor' ? 'Click 3 spots on the floor, spread apart (0 of 3).' : m === 'size' ? 'Click the two ends of something you can measure (0 of 2).' : '');
+  $('vhintCancel').textContent = m === 'place' ? 'Done' : 'Cancel';
+}
+function modeClick(sx, sy) {
+  const p = pickPoint(sx, sy); if (!p) return say('No part of the model is there. Click right on the model.', 'bad', 2500);
+  if (mode === 'place') { addLight(p); return; }
+  picks.push(p);
+  if (mode === 'floor') { if (picks.length < 3) hint(`Click 3 spots on the floor, spread apart (${picks.length} of 3).`); else { const q = picks.slice(); setMode(null); if (!applyFloor(q)) say('Those three spots are in a line. Pick three that form a triangle.', 'bad'); else { insideView(); say('Floor set. Use “Reset view” to see the whole room again.', 'ok', 4000); } } }
+  if (mode === 'size') { if (picks.length < 2) hint('Click the two ends of something you can measure (1 of 2).'); else { hint('Now type the real length.'); askSize(); } }
+}
+function bindViewer() {
+  const ov = $('ov');
+  ov.addEventListener('contextmenu', e => e.preventDefault());
+  ov.addEventListener('pointerdown', e => {
+    try { ov.setPointerCapture(e.pointerId); } catch {}
+    ptrs.set(e.pointerId, { x:e.offsetX, y:e.offsetY });
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; drag = { type:'pinch', d:Math.hypot(a.x - b.x, a.y - b.y), mx:(a.x + b.x) / 2, my:(a.y + b.y) / 2, moved:true }; return; }
+    const hit = mode ? null : hitLight(e.offsetX, e.offsetY);
+    drag = { type:hit ? 'light' : (e.button === 2 || e.shiftKey ? 'pan' : 'orbit'), x:e.offsetX, y:e.offsetY, x0:e.offsetX, y0:e.offsetY, moved:false, id:hit && hit.id };
+    if (hit) selectLight(hit.id);
+    ov.classList.add('drag');
+  });
+  ov.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, { x:e.offsetX, y:e.offsetY }); if (!drag) return;
+    if (drag.type === 'pinch' && ptrs.size >= 2) {
+      const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      if (cam.look) dolly((d - drag.d) * M.r * .004); else if (drag.d > 0) cam.dist = Math.max(M.r * .05, Math.min(M.r * 20, cam.dist * drag.d / d)); panBy(mx - drag.mx, my - drag.my); drag.d = d; drag.mx = mx; drag.my = my; camDirty = true; return;
+    }
+    const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y;
+    if (!drag.moved && Math.hypot(e.offsetX - drag.x0, e.offsetY - drag.y0) < 4) return; drag.moved = true; drag.x = e.offsetX; drag.y = e.offsetY;
+    if (drag.type === 'orbit') { if (cam.look) { cam.yaw += dx * .006; cam.pitch = Math.max(-1.5, Math.min(1.5, cam.pitch - dy * .006)); } else { cam.yaw -= dx * .006; cam.pitch = Math.max(-1.5, Math.min(1.5, cam.pitch + dy * .006)); } camDirty = true; }
+    else if (drag.type === 'pan') { panBy(dx, dy); camDirty = true; }
+    else if (drag.type === 'light') { const p = pickPoint(e.offsetX, e.offsetY), l = cfg.room.lights.find(x => x.id === drag.id); if (p && l) { l.x = p[0]; l.y = p[1]; l.z = p[2]; drag.changed = true; refreshLightMeta(); } }
+  });
+  const up = e => {
+    ptrs.delete(e.pointerId); if (!drag) return; ov.classList.remove('drag');
+    if (ptrs.size === 0) {
+      if (drag.type === 'orbit' && !drag.moved && mode) modeClick(e.offsetX, e.offsetY);
+      else if (drag.type === 'orbit' && !drag.moved) selectLight(null);
+      if (drag.changed) updateSaveBar();
+      drag = null;
+    }
+  };
+  ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up);
+  ov.addEventListener('wheel', e => { e.preventDefault(); if (cam.look) { dolly(-e.deltaY * M.r * .0015); return; } cam.dist = Math.max(M.r * .05, Math.min(M.r * 20, cam.dist * Math.exp(e.deltaY * .0012))); camDirty = true; }, { passive:false });
+  new ResizeObserver(resizeViewer).observe($('viewer'));
+}
+function panBy(dx, dy) {
+  const k = (cam.look ? M.r * .5 : cam.dist) * 2 * Math.tan(FOV / 2) / vh, cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  cam.t[0] += (-dx * cy) * k; cam.t[2] += (dx * sy) * k; cam.t[1] += dy * k;
+}
+function resizeViewer() {
+  const v = $('viewer'), w = v.clientWidth, h = v.clientHeight; if (!w || !h) return;
+  dpr = Math.min(2, window.devicePixelRatio || 1); vw = w; vh = h;
+  for (const id of ['gl', 'ov']) { $(id).width = Math.round(w * dpr); $(id).height = Math.round(h * dpr); }
+  camDirty = true;
+}
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (tab !== 'room') return;
+  if (!$('gl').width || vw !== $('viewer').clientWidth || vh !== $('viewer').clientHeight) resizeViewer();
+  if (camDirty) { VP = camMatrix(); drawGL(); camDirty = false; }
+  drawOverlay(t);
+}
+
+/* ===================== room: align tools ===================== */
+function xform(fn) {   // moves the model and every light together
+  const p = [0, 0, 0];
+  for (let i = 0; i < M.n; i++) { p[0] = M.pos[i * 3]; p[1] = M.pos[i * 3 + 1]; p[2] = M.pos[i * 3 + 2]; const q = fn(p); M.pos[i * 3] = q[0]; M.pos[i * 3 + 1] = q[1]; M.pos[i * 3 + 2] = q[2]; }
+  cfg.room.lights.forEach(l => { const q = fn([l.x, l.y, l.z]); l.x = q[0]; l.y = q[1]; l.z = q[2]; });
+  const t = fn(cam.t.slice()); cam.t = t;
+  computeBounds(); uploadGL(); saveModel(); updateSaveBar(); renderLights();
+}
+function applyFloor(q) {
+  const [a, b, c] = q, u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const len = Math.hypot(...n);
+  if (len < 1e-12 * (1 + M.r * M.r)) return false; n = n.map(x => x / len);
+  if (n[0] * (M.c[0] - a[0]) + n[1] * (M.c[1] - a[1]) + n[2] * (M.c[2] - a[2]) < 0) n = n.map(x => -x);   // normal points toward the room
+  let kx = -n[2], kz = n[0]; const s = Math.hypot(kx, kz), cs = n[1];
+  const rot = s < 1e-9 ? (cs > 0 ? (p => p) : (p => [p[0], -p[1], -p[2]])) : (() => { kx /= s; kz /= s; return p => {
+    const d = kx * p[0] + kz * p[2], cr = [-kz * p[1], kz * p[0] - kx * p[2], kx * p[1]];   // k x p, with k = (kx, 0, kz)
+    return [p[0] * cs + cr[0] * s + kx * d * (1 - cs), p[1] * cs + cr[1] * s, p[2] * cs + cr[2] * s + kz * d * (1 - cs)]; }; })();
+  const y0 = rot(a)[1]; xform(p => { const r = rot(p); return [r[0], r[1] - y0, r[2]]; }); resetView(); return true;
+}
+function askSize() {
+  const d = Math.hypot(picks[0][0] - picks[1][0], picks[0][1] - picks[1][1], picks[0][2] - picks[1][2]);
+  if (d < 1e-9) { setMode(null); return say('Those two points are the same spot.', 'bad'); }
+  $('unitPick').value = cfg.room.units; $('scaleLen').value = ''; $('scaleLbl').textContent = 'Real length (' + UNITS[cfg.room.units].l + ')'; $('dlgScale').dataset.measured = d; $('dlgScale').showModal(); setTimeout(() => $('scaleLen').focus(), 50);
+}
+function bindRoomUI() {
+  $('openModel').onclick = () => $('modelIn').click();
+  $('modelIn').onchange = async e => { const f = e.target.files[0]; if (f) await loadModelFile(f); e.target.value = ''; };
+  $('sampleRoom').onclick = () => { sampleRoom(); say('Sample room loaded.', 'ok', 2000); };
+  $('placeBtn').onclick = () => setMode(mode === 'place' ? null : 'place');
+  $('vhintCancel').onclick = () => setMode(null);
+  $('btnFloor').onclick = () => setMode('floor'); $('btnSize').onclick = () => setMode('size');
+  $('btnTurn').onclick = () => { xform(p => [p[2], p[1], -p[0]]); resetView(); };
+  $('btnFlip').onclick = () => { xform(p => [-p[0], -p[1], p[2]]); resetView(); };
+  $('btnSave').onclick = () => {   // the aligned model, so another computer can open the same one (light positions depend on it)
+    const n = M.n, hd = new TextEncoder().encode(`ply\nformat binary_little_endian 1.0\nelement vertex ${n}\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n`);
+    const out = new Uint8Array(hd.length + n * 15), dv = new DataView(out.buffer); out.set(hd, 0);
+    for (let i = 0; i < n; i++) { const o = hd.length + i * 15; dv.setFloat32(o, M.pos[i * 3], true); dv.setFloat32(o + 4, M.pos[i * 3 + 1], true); dv.setFloat32(o + 8, M.pos[i * 3 + 2], true); out[o + 12] = M.col[i * 3]; out[o + 13] = M.col[i * 3 + 1]; out[o + 14] = M.col[i * 3 + 2]; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out], { type:'application/octet-stream' })); a.download = 'lathrop-room-aligned.ply'; a.click(); say('Saved. Open this file on another computer to get the same floor and size.', 'ok', 5000);
+  };
+  $('btnReset').onclick = resetView; $('btnInside').onclick = insideView; $('btnTop').onclick = topView;
+  $('btnRemove').onclick = () => { M.pos = M.col = null; M.n = 0; M.name = ''; setMode(null); selLight = null; idb('readwrite', st => st.delete('model')).catch(() => {}); uploadGL(); renderRoomState(); say('Model removed. Your lights are still saved.', 'ok'); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && mode) setMode(null); });
+  $('scaleForm').addEventListener('submit', e => {
+    if (e.submitter && e.submitter.value !== 'ok') { setMode(null); return; }
+    const len = parseFloat($('scaleLen').value), u = $('unitPick').value;
+    if (!(len > 0)) { e.preventDefault(); return say('Type a length greater than zero.', 'bad'); }
+    const f = len * UNITS[u].k / +$('dlgScale').dataset.measured; cfg.room.units = u; setMode(null);
+    xform(p => [p[0] * f, p[1] * f, p[2] * f]); cam.dist *= f; say(`Size set. The model is now to scale in ${UNITS[u].l}.`, 'ok');
+  });
+  $('dlgScale').addEventListener('close', () => { if (mode === 'size') setMode(null); });
+  $('lightList').addEventListener('input', onLightInput); $('lightList').addEventListener('click', onLightClick);
+  $('outList').addEventListener('input', onOutInput); $('outList').addEventListener('click', onOutClick);
+  $('addOut').onclick = () => { const R = cfg.room; let n = R.outputs.length + 1; while (R.outputs.some(o => o.id === 'o' + n)) n++; R.outputs.push({ id:'o' + n, name:'Strip ' + n, data:null, clock:null }); renderOutputs(); renderLights(); updateSaveBar(); const f = document.querySelector('#outList .orow:last-child .in-oname'); if (f) f.select(); };
+  $('perLight').onchange = () => { cfg.room.perLight = $('perLight').checked; updateSaveBar(); if ($('perLight').checked) say('Press “Send to controller” to switch it on.', 'ok'); };
+}
+
+/* ===================== room: lights list ===================== */
+const fmtLen = m => (m / UNITS[cfg.room.units].k).toFixed(1) + ' ' + UNITS[cfg.room.units].l;
+const lightMeta = l => `Position: ${fmtLen(l.x)} across, ${fmtLen(l.z)} deep, ${fmtLen(l.y)} high`;
+function nextFreePixel(out) { return cfg.room.lights.filter(l => l.out === out).reduce((m, l) => Math.max(m, l.start + l.count), 0); }
+function addLight(p) {
+  const R = cfg.room; let n = R.lights.length + 1; while (R.lights.some(l => l.id === 'l' + n)) n++;
+  const l = { id:'l' + n, name:'Light ' + n, x:p[0], y:p[1], z:p[2], out:'', start:0, count:1 };   // starts unmapped: pick its output in the list
+  R.lights.push(l); selLight = l.id; renderLights(); updateSaveBar();
+}
+function renderLights() {
+  const R = cfg.room, E = roomErrors();
+  $('lightCount').textContent = R.lights.length + (R.lights.length === 1 ? ' light' : ' lights');
+  const unm = R.lights.filter(l => !l.out).length;
+  $('lightsNote').textContent = !R.lights.length ? 'Press “Place lights”, then click the model where each light is. Drag a light in the 3D view to move it.'
+    : unm ? `${unm} ${unm === 1 ? 'light is' : 'lights are'} not mapped to an output yet. Pick one for each, then send to the controller.` : 'Every light is mapped to an output. Press “Send to controller” to save the mapping.';
+  $('lightList').innerHTML = R.lights.length ? R.lights.map(l => `<div class="lrow ${l.id === selLight ? 'sel' : ''}" data-id="${esc(l.id)}">
+    <div class="field ${E.lights[l.id] && !l.name.trim() ? 'bad' : ''}"><input class="in-lname" value="${esc(l.name)}" maxlength="24" id="ln-${esc(l.id)}"><label for="ln-${esc(l.id)}">Name</label></div>
+    <div class="field"><select class="in-lout" id="lo-${esc(l.id)}"><option value="">Not mapped</option>${R.outputs.map(o => `<option value="${esc(o.id)}" ${o.id === l.out ? 'selected' : ''}>${esc(o.name)}${o.data != null ? ' (pin ' + o.data + ')' : ''}</option>`).join('')}</select><label for="lo-${esc(l.id)}">Arduino output</label></div>
+    <div class="field ${E.lights[l.id] && l.out ? 'bad' : ''}"><input class="in-lstart" type="number" min="0" step="1" value="${l.start}" id="ls-${esc(l.id)}" ${l.out ? '' : 'disabled'}><label for="ls-${esc(l.id)}">First pixel</label></div>
+    <div class="field ${E.lights[l.id] && l.out ? 'bad' : ''}"><input class="in-lcount" type="number" min="1" step="1" value="${l.count}" id="lc-${esc(l.id)}" ${l.out ? '' : 'disabled'}><label for="lc-${esc(l.id)}">Pixels</label></div>
+    <div class="lacts"><button class="btn tonal ltest" ${connected && l.out ? '' : 'disabled'} title="Turn this light on for two seconds">Test</button>
+      <button class="iconbtn lfind" aria-label="Show in 3D view" title="Show in 3D view"><svg class="i" viewBox="0 0 24 24"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg></button>
+      <button class="iconbtn ldel" aria-label="Delete light" title="Delete light"><svg class="i" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></div>
+    <div class="lmeta">${lightMeta(l)}</div>
+    <div class="err">${esc(E.lights[l.id] || '')}</div><div class="warn">${l.out ? '' : 'Not mapped to an Arduino output yet.'}</div></div>`).join('')
+    : '<div class="empty"><b>No lights yet</b>Open a model, press “Place lights”, and click where each light hangs.</div>';
+}
+function refreshLightErrors() {   // updates messages in place so typing never loses focus
+  const E = roomErrors();
+  document.querySelectorAll('#lightList .lrow').forEach(row => { const l = cfg.room.lights.find(x => x.id === row.dataset.id); if (!l) return;
+    row.querySelector('.err').textContent = E.lights[l.id] || ''; row.querySelector('.warn').textContent = l.out ? '' : 'Not mapped to an Arduino output yet.';
+    row.querySelectorAll('.in-lstart,.in-lcount').forEach(i => { i.disabled = !l.out; i.closest('.field').classList.toggle('bad', !!E.lights[l.id] && !!l.out); });
+    row.querySelector('.in-lname').closest('.field').classList.toggle('bad', !!E.lights[l.id] && !l.name.trim()); });
+  document.querySelectorAll('#outList .orow').forEach(row => { const o = cfg.room.outputs.find(x => x.id === row.dataset.id); if (!o) return;
+    row.querySelector('.err').textContent = E.outs[o.id] || ''; row.querySelectorAll('.field').forEach(f => f.classList.toggle('bad', !!E.outs[o.id])); });
+}
+function refreshLightMeta() { document.querySelectorAll('#lightList .lrow').forEach(row => { const l = cfg.room.lights.find(x => x.id === row.dataset.id); if (l) row.querySelector('.lmeta').textContent = lightMeta(l); }); }
+function selectLight(id) {
+  selLight = id; document.querySelectorAll('#lightList .lrow').forEach(r => r.classList.toggle('sel', r.dataset.id === id)); }
+function onLightInput(e) {
+  const row = e.target.closest('.lrow'); if (!row) return; const l = cfg.room.lights.find(x => x.id === row.dataset.id); if (!l) return;
+  if (e.target.classList.contains('in-lname')) l.name = e.target.value;
+  else if (e.target.classList.contains('in-lout')) { l.out = e.target.value; if (l.out) { l.start = nextFreePixel2(l); l.count = Math.max(1, l.count); row.querySelector('.in-lstart').value = l.start; } row.querySelector('.ltest').disabled = !(connected && l.out); }
+  else if (e.target.classList.contains('in-lstart')) l.start = e.target.value === '' ? null : +e.target.value;
+  else if (e.target.classList.contains('in-lcount')) l.count = e.target.value === '' ? null : +e.target.value;
+  selectLight(l.id); refreshLightErrors(); updateSaveBar();
+}
+function nextFreePixel2(l) { return cfg.room.lights.filter(x => x !== l && x.out === l.out).reduce((m, x) => Math.max(m, x.start + x.count), 0); }
+function onLightClick(e) {
+  const row = e.target.closest('.lrow'); if (!row) return; const id = row.dataset.id, l = cfg.room.lights.find(x => x.id === id); if (!l) return;
+  if (!e.target.closest('button')) { if (!e.target.closest('input,select')) selectLight(id); return; }
+  selectLight(id);
+  if (e.target.closest('.ldel')) { cfg.room.lights = cfg.room.lights.filter(x => x !== l); if (selLight === id) selLight = null; renderLights(); updateSaveBar(); }
+  else if (e.target.closest('.lfind')) { cam.t = [l.x, l.y, l.z]; cam.dist = Math.min(cam.dist, M.r * 1.2); camDirty = true; $('viewer').scrollIntoView({ block:'nearest', behavior:'smooth' }); }
+  else if (e.target.closest('.ltest')) testLight(l);
+}
+async function testLight(l) {
+  if (!connected) return say('Connect to the controller first.', 'bad');
+  try {
+    const r = await request(`LIGHT ${l.id} FFFFFF`, /^(OK|ERR)/, 3000);
+    if (r.startsWith('OK')) { testing[l.id] = true; say(`${l.name} is on for two seconds.`, 'ok', 2200); setTimeout(() => { delete testing[l.id]; send(`LIGHT ${l.id} 000000`).catch(() => {}); }, 2000); }
+    else if (/off/.test(r)) say('Per-light output is off on the controller. Tick “Send per-light commands”, press “Send to controller”, then test again.', 'bad', 9000);
+    else if (/unknown light/.test(r)) say('The controller does not know this light yet. Press “Send to controller” first.', 'bad', 7000);
+    else if (/unknown command/.test(r)) say('The controller’s firmware is too old for per-light output. Flash the newer firmware.', 'bad', 9000);
+    else say('The controller said: ' + r.slice(4), 'bad');
+  } catch { say('No answer from the controller.', 'bad'); }
+}
+
+/* ===================== room: outputs list ===================== */
+function renderOutputs() {
+  const R = cfg.room, E = roomErrors();
+  $('outList').innerHTML = R.outputs.map(o => `<div class="orow" data-id="${esc(o.id)}">
+    <div class="field f-name ${E.outs[o.id] ? 'bad' : ''}"><input class="in-oname" value="${esc(o.name)}" maxlength="20" id="on-${esc(o.id)}"><label for="on-${esc(o.id)}">Name</label></div>
+    <div class="field ${E.outs[o.id] ? 'bad' : ''}"><input class="in-odata" type="number" min="2" max="69" step="1" value="${o.data ?? ''}" id="od-${esc(o.id)}"><label for="od-${esc(o.id)}">Data pin</label></div>
+    <div class="field ${E.outs[o.id] ? 'bad' : ''}"><input class="in-oclock" type="number" min="2" max="69" step="1" value="${o.clock ?? ''}" id="oc-${esc(o.id)}"><label for="oc-${esc(o.id)}">Clock pin</label></div>
+    <button class="iconbtn orm" aria-label="Remove output"><svg class="i" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    <div class="err">${esc(E.outs[o.id] || '')}</div></div>`).join('') || '<div class="empty"><b>No outputs</b>Add one for each strip connector on the Arduino.</div>';
+  $('perLight').checked = cfg.room.perLight;
+}
+function onOutInput(e) {
+  const row = e.target.closest('.orow'); if (!row) return; const o = cfg.room.outputs.find(x => x.id === row.dataset.id); if (!o) return;
+  const n = v => v === '' ? null : +v;
+  if (e.target.classList.contains('in-oname')) o.name = e.target.value;
+  else if (e.target.classList.contains('in-odata')) o.data = n(e.target.value); else if (e.target.classList.contains('in-oclock')) o.clock = n(e.target.value);
+  document.querySelectorAll(`#lightList option[value="${o.id}"]`).forEach(op => op.textContent = o.name + (o.data != null ? ' (pin ' + o.data + ')' : ''));
+  refreshLightErrors(); updateSaveBar();
+}
+function onOutClick(e) {
+  const b = e.target.closest('.orm'); if (!b) return; const id = b.closest('.orow').dataset.id, used = cfg.room.lights.filter(l => l.out === id);
+  cfg.room.outputs = cfg.room.outputs.filter(o => o.id !== id); used.forEach(l => { l.out = ''; });
+  renderOutputs(); renderLights(); updateSaveBar(); if (used.length) say(`${used.length} ${used.length === 1 ? 'light was' : 'lights were'} unmapped because that output was removed.`);
+}
+
+/* ===================== room: state ===================== */
+function renderRoomState() {
+  const has = M.n > 0;
+  ['btnInside', 'btnSave', 'btnFloor', 'btnSize', 'btnTurn', 'btnFlip', 'btnReset', 'btnTop', 'btnRemove', 'placeBtn'].forEach(id => $(id).disabled = !has);
+  $('vempty').hidden = has; $('vlegend').hidden = !has;
+  $('modelInfo').textContent = has ? `${M.name}: ${M.n.toLocaleString()} points. The model stays in this browser. Only the light positions and pin mapping go to the controller.`
+    : 'The model stays in this browser. Only the light positions and pin mapping go to the controller.';
+  camDirty = true;
+}
+async function restoreModel() {
+  try { const m = await idb('readonly', st => st.get('model')); if (m && m.pos && m.pos.length >= 30) { M.pos = m.pos; M.col = m.col; M.n = m.pos.length / 3; M.name = m.name || 'Saved model'; computeBounds(); uploadGL(); resetView(); renderRoomState(); } } catch {}
+}
+function initRoom() { initGL(); bindViewer(); bindRoomUI(); resizeViewer(); renderRoomState(); restoreModel(); requestAnimationFrame(frame); if (!gl) $('vempty').querySelector('span').textContent = 'This browser could not start 3D graphics, so the room view is unavailable. The pin mapping below still works.'; }
+
+buildWave(); renderModes(); initRoom(); savedJson = JSON.stringify(toDevice()); renderAll(); renderHero(); setConn(false);
 </script>
 </body>
 </html>

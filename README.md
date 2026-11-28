@@ -18,9 +18,17 @@ The control page (Chrome, Web Serial), shown against a simulated controller. It 
 | ![Schedules, light](docs/screenshots/schedules-light.png) | ![Schedules, dark](docs/screenshots/schedules-dark.png) |
 | ![Setup, light](docs/screenshots/setup-light.png) | ![Setup, dark](docs/screenshots/setup-dark.png) |
 
+The **Room** tab shows a 3D model of the room, with each light placed where it hangs and mapped to an Arduino output:
+
+| Light | Dark |
+|---|---|
+| ![Room, light](docs/screenshots/room-light.png) | ![Room, dark](docs/screenshots/room-dark.png) |
+
+![Inside view](docs/screenshots/room-inside.png)
+
 Narrow window: <br><img src="docs/screenshots/phone.png" width="260" alt="Phone-width layout">
 
-The design is Material 3 Expressive (tonal palette, shape morphing, spring motion), with no external fonts or libraries, so it works offline on a restricted network.
+The design is Material 3 Expressive (blue-teal tonal palette, shape morphing, spring motion). The page uses no pink or purple (`web/test/colorscan.py` checks this), with no external fonts or libraries, so it works offline on a restricted network.
 
 ## Parts
 - ESP32 dev board (any with a USB port; update `board =` in `firmware/platformio.ini` to match)
@@ -57,6 +65,19 @@ Notes:
 
 If **Connect** does nothing, the school may have disabled Web Serial in Chrome. Test with <https://googlechromelabs.github.io/serial-terminal/>.
 
+## 3D room and per-light mapping (Room tab)
+1. **Make the model from a video.** Film the room slowly with a phone (walls, floor and ceiling, with plenty of overlap). Then, on a computer with ffmpeg and COLMAP installed (`sudo apt install ffmpeg colmap`):
+   `python3 tools/scan_room.py room.mp4 -o scan` writes `scan/room.ply`, a colored point cloud. COLMAP's dense step needs an NVIDIA GPU; without one you get the sparse cloud (colored points on edges and textured surfaces), which is enough to place lights.
+2. **Open it** with **Open model…** (or try the sample room). The model is kept in this browser.
+3. **Stand it up and to scale.** **Set floor**: click three spread-out spots on the floor. **Set size**: click the two ends of something you can measure and type its real length. Use **Inside view** to look around from the middle of the room (drag to turn, scroll to walk). **Save model…** writes the aligned model, so another computer can open the same one.
+4. **Place lights.** Press **Place lights** and click where each light hangs. Drag a light to move it.
+5. **Map each light to an output.** Pick the Arduino output (strip connector, by data pin), the first pixel, and how many pixels the light uses. Pins 26/27, 32/33, 38/39, 44/45 and 50/51 are filled in from the recovered Mega program (`recovered/FINDINGS.md`); they are unconfirmed, so check them against the wiring and edit under **Arduino outputs**.
+6. **Send to controller.** The light positions and mapping are stored with the schedules on the ESP32. The 3D model itself is not.
+
+Per-light control: **Test** turns one light on for two seconds. It only works when **Send per-light commands to the Mega** is on, and the Mega runs a program that understands the per-light line (see `mega/per_light/per_light.ino`, a template). The original Mega program would read those bytes as mode letters, so leave it off until the Mega has been reprogrammed. The ESP32 sends `L<dataPin> <firstPixel> <count> <RRGGBB>\n` at 9600 baud.
+
+The light colors shown in the 3D view follow the current mode. The two-color modes (Normal, No Pass, Purple) show as warm white, because this page avoids pink and purple.
+
 ## Flashing the ESP32 (no build needed)
 The compiled firmware is in `firmware/prebuilt/`. With the ESP32 plugged in (data cable; CP2102 boards need the Silicon Labs driver approved in System Settings):
 ```
@@ -67,11 +88,12 @@ It finds the port, installs esptool on first run, and flashes. If it says "Conne
 To rebuild from source instead: `pip install platformio && cd firmware && pio run -t upload` (the first build downloads about 1 GB).
 
 ## Tests (no hardware)
-- Schedule logic: `c++ -std=c++17 -o /tmp/t firmware/test/test_core.cpp && /tmp/t`
-- Web page against a simulated ESP32 in headless Chrome: `web/test/run.sh`
+- Schedule logic and per-light frames: `c++ -std=c++17 -o /tmp/t firmware/test/test_core.cpp && /tmp/t`
+- Web page against a simulated ESP32 in headless Chrome or Chromium (includes the Room tab and a pink/purple check): `web/test/run.sh`
+- Video tool pieces that do not need COLMAP: `python3 tools/test_scan_room.py`
 
 ## Serial protocol (115200, newline-terminated)
-`PING`, `STATUS`, `GET`, `SET <json>`, `TIME <unix-seconds>`, `MODE <letter>`, `DAY <name|auto>`.
+`PING`, `STATUS`, `GET`, `SET <json>`, `TIME <unix-seconds>`, `MODE <letter>`, `DAY <name|auto>`, `LIGHT <id> <RRGGBB>` (firmware 2+, needs `room.perLight`). The config JSON has a `room` section: `perLight`, `units`, `outputs[{id,name,data,clock}]`, `lights[{id,name,x,y,z,out,start,count}]` (x, y, z in meters, y up).
 
 ## Recovered original Arduino program
 `recovered/` holds the Mega's flash read-out and notes (`FINDINGS.md`):
@@ -88,7 +110,9 @@ To rebuild from source instead: `pip install platformio && cd firmware && pio ru
 ## Project layout
 ```
 web/index.html        the control page (single file, no dependencies)
-web/test/             simulated ESP32 + headless Chrome test (run.sh)
+web/test/             simulated ESP32 + headless Chrome test (run.sh), color check
+tools/scan_room.py    video -> colored 3D point cloud (needs ffmpeg + COLMAP)
+mega/per_light/       template for the Mega side of per-light control
 firmware/src/         ESP32 firmware (PlatformIO, Arduino framework)
 firmware/test/        schedule-logic unit tests
 firmware/prebuilt/    compiled firmware + flash.sh
@@ -97,7 +121,7 @@ docs/screenshots/     images used above
 ```
 
 ## Status
-Built and tested in simulation only. The firmware compiles and the schedule logic and web page pass their tests, but nothing has been run on real hardware yet (ESP32 flash, Mega serial link, DS3231).
+Built and tested in simulation only. The video-to-3D step (`scan_room.py` running COLMAP) and the per-light Mega template have not been run: COLMAP and the Mega were not available when they were written. The prebuilt firmware in `firmware/prebuilt/` is from before per-light support; rebuild it (`pio run`) to get the `LIGHT` command. Until then the Room tab still works and saves its layout, but **Test** reports that the firmware is too old. The firmware compiles and the schedule logic and web page pass their tests, but nothing has been run on real hardware yet (ESP32 flash, Mega serial link, DS3231).
 
 ## License
 MIT

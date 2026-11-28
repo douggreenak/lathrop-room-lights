@@ -14,11 +14,15 @@
 static const char* CONFIG_PATH = "/config.json";
 static const char* DEFAULT_TZ = "AKST9AKDT,M3.2.0,M11.1.0";  // Alaska; change from the web page
 
+struct LightMap { std::string id; int dataPin; int start; int count; };
+
 struct Config {
   String tz = DEFAULT_TZ;
   char mode = 'w';                              // selected mode letter
   String week[7];                               // day-type name for Sun..Sat ("" = no school)
   std::map<std::string, std::vector<Period>> days;
+  bool perLight = false;                        // send per-light frames to the Mega (needs the per-light sketch)
+  std::vector<LightMap> lights;                 // from the "room" part of the config
 } cfg;
 
 RTC_DS3231 rtc;
@@ -52,6 +56,18 @@ static bool loadConfigFromJson(const JsonDocument& d, Config& c, String& err) {
       v.push_back(p);
     }
     c.days[kv.key().c_str()] = v;
+  }
+  // Room layout: which light sits on which Mega output pin. The page owns the layout (3D positions
+  // etc.); the device keeps it verbatim and only reads what it needs to address a light.
+  c.perLight = d["room"]["perLight"] | false;
+  c.lights.clear();
+  std::map<std::string, int> pinOf;
+  for (JsonObjectConst o : d["room"]["outputs"].as<JsonArrayConst>())
+    pinOf[std::string(o["id"] | "")] = o["data"] | -1;
+  for (JsonObjectConst l : d["room"]["lights"].as<JsonArrayConst>()) {
+    auto it = pinOf.find(std::string(l["out"] | ""));
+    if (it == pinOf.end() || it->second < 2) continue;   // not mapped to an output yet
+    c.lights.push_back({ std::string(l["id"] | ""), it->second, (int)(l["start"] | 0), (int)(l["count"] | 1) });
   }
   return true;
 }
@@ -92,7 +108,9 @@ static String activeDayName(const struct tm& t) {
 static void printStatus() {
   struct tm t;
   JsonDocument d;
-  d["fw"] = 1;
+  d["fw"] = 2;
+  d["perLight"] = cfg.perLight;
+  d["lights"] = (int)cfg.lights.size();
   d["timeValid"] = timeValid;
   d["rtc"] = rtcOk;
   d["mode"] = String(cfg.mode);
@@ -162,6 +180,26 @@ static void handleLine(String line) {
     Serial.println("OK");
     return;
   }
+  if (line.startsWith("LIGHT ")) {      // LIGHT <id> <RRGGBB>: set one light (needs per-light output on)
+    if (!cfg.perLight) { Serial.println("ERR per-light output is off"); return; }
+    int sp = line.indexOf(' ', 6);
+    if (sp < 0) { Serial.println("ERR usage: LIGHT <id> <RRGGBB>"); return; }
+    String id = line.substring(6, sp);
+    String hex = line.substring(sp + 1); hex.trim();
+    uint32_t rgb;
+    if (!parseHex6(hex.c_str(), rgb)) { Serial.println("ERR bad color"); return; }
+    for (const LightMap& l : cfg.lights) {
+      if (l.id != id.c_str()) continue;
+      char f[48];
+      int n = formatMegaFrame(f, sizeof f, l.dataPin, l.start, l.count, rgb);
+      if (!n) { Serial.println("ERR bad pin or pixel range"); return; }
+      lightsSendFrame(f, n);
+      Serial.println("OK");
+      return;
+    }
+    Serial.println("ERR unknown light (is it mapped to an output and sent to the controller?)");
+    return;
+  }
   if (line.startsWith("DAY ")) {
     String v = line.substring(4); v.trim();
     dayOverride = (v == "auto") ? "" : v;
@@ -188,7 +226,7 @@ void loop() {
   while (Serial.available()) {
     char ch = Serial.read();
     if (ch == '\n') { handleLine(buf); buf = ""; }
-    else if (buf.length() < 8192) buf += ch;
+    else if (buf.length() < 16384) buf += ch;
   }
 
   static uint32_t lastTick = 0;

@@ -41,6 +41,21 @@ int main() {
   // Manual modes pass through
   CHECK(lightLetter('s', p, 8*60+48)   == 's');
   CHECK(lightLetter('j', nullptr, 0)   == 'j');
+  // Per-light frames
+  uint32_t rgb = 0;
+  CHECK(parseHex6("FF00AA", rgb) && rgb == 0xFF00AA);
+  CHECK(parseHex6("ffffff", rgb) && rgb == 0xFFFFFF);
+  CHECK(!parseHex6("FFFFF", rgb));
+  CHECK(!parseHex6("GGGGGG", rgb));
+  CHECK(!parseHex6("", rgb));
+  char f[48];
+  int len = formatMegaFrame(f, sizeof f, 26, 12, 5, 0x0A0B0C);
+  CHECK(len > 0 && strcmp(f, "L26 12 5 0A0B0C\n") == 0 && len == (int)strlen(f));
+  CHECK(formatMegaFrame(f, sizeof f, 1, 0, 1, 0) == 0);      // pin 1 is the serial line
+  CHECK(formatMegaFrame(f, sizeof f, 70, 0, 1, 0) == 0);
+  CHECK(formatMegaFrame(f, sizeof f, 26, -1, 1, 0) == 0);
+  CHECK(formatMegaFrame(f, sizeof f, 26, 0, 0, 0) == 0);
+  CHECK(formatMegaFrame(f, 8, 26, 0, 1, 0) == 0);            // too small a buffer
   printf(fails ? "%d FAILED\n" : "all tests passed\n", fails);
   return fails != 0;
 }

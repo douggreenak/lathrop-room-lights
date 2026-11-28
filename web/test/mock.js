@@ -1,5 +1,5 @@
 // Simulated ESP32 following firmware/src/main.cpp's serial protocol
-window.__dev = { cfg: null, clock: null, mode: 'w', day: '', log: [] };
+window.__dev = { cfg: null, clock: null, mode: 'w', day: '', log: [], lightCmds: [] };
 const D = window.__dev;
 function parseHM(s){const m=/^(\d+):(\d+)$/.exec(s||'');if(!m)return null;const h=+m[1],mi=+m[2];return h<24&&mi<60?h*60+mi:null;}
 function respond(line){
@@ -15,8 +15,16 @@ function respond(line){
   if(line.startsWith('TIME ')){const t=+line.slice(5); if(t<1700000000) return 'ERR bad time'; D.clock=t; return 'OK';}
   if(line.startsWith('MODE ')){D.mode=line[5]; return 'OK';}
   if(line.startsWith('DAY ')){D.day=line.slice(4)==='auto'?'':line.slice(4); return 'OK';}
+  if(line.startsWith('LIGHT ')){
+    const [,id,hex]=line.split(' ');
+    if(!D.cfg||!D.cfg.room||!D.cfg.room.perLight) return 'ERR per-light output is off';
+    if(!/^[0-9A-Fa-f]{6}$/.test(hex||'')) return 'ERR bad color';
+    const l=(D.cfg.room.lights||[]).find(x=>x.id===id); const o=l&&(D.cfg.room.outputs||[]).find(x=>x.id===l.out);
+    if(!l||!o) return 'ERR unknown light (is it mapped to an output and sent to the controller?)';
+    D.lightCmds.push('L'+o.data+' '+l.start+' '+l.count+' '+hex.toUpperCase()); return 'OK';
+  }
   if(line==='STATUS'){
-    const st={fw:1,timeValid:D.clock!==null,rtc:false,mode:D.mode,letter:D.mode};
+    const st={fw:2,timeValid:D.clock!==null,rtc:false,mode:D.mode,letter:D.mode};
     if(D.clock!==null){st.now='2026-11-25 09:05:00'; st.day=D.day||'MonFri'; st.dayOverride=!!D.day; st.period='P2'; st.minsLeft=40;}
     return 'STATUS '+JSON.stringify(st);
   }

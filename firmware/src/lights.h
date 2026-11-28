@@ -24,3 +24,7 @@ inline void lightsShow(char letter) {
     lastSend = millis();
   }
 }
+
+// Per-light frame for the per-light Mega sketch (see mega/per_light). Never sent unless the web page
+// turned per-light output on, because the original Mega program would read these bytes as mode letters.
+inline void lightsSendFrame(const char* frame, int len) { Serial2.write((const uint8_t*)frame, len); }
