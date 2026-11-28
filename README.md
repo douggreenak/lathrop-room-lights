@@ -72,7 +72,8 @@ If **Connect** does nothing, the school may have disabled Web Serial in Chrome. 
    brew install ffmpeg         # once
    python3 tools/scan_room.py room.mp4 -o scan
    ```
-   On a Mac this uses Apple's Object Capture: it keeps the sharpest frames, builds a dense textured mesh (`scan/model.usdz`, opens in Quick Look), and samples 1.2 million colored points from it into `scan/room.ply`. Needs macOS 12+, Apple Silicon (or an Intel Mac with a 4 GB+ GPU) and about 16 GB of RAM at the default detail (`--detail medium` if it runs out). Expect 10 to 60 minutes. On other systems the script falls back to COLMAP, which gives a sparse cloud unless an NVIDIA GPU is present.
+   On a Mac it first reads about 8 frames a second, then Apple's Vision framework (feature prints, run on the Neural Engine) picks the 300 that give even view coverage, dropping blurry, blown-out and near-duplicate frames. Apple's Object Capture then builds a dense textured mesh (`scan/model.usdz`, opens in Quick Look), and samples 1.2 million colored points from it into `scan/room.ply`. Needs macOS 12+, Apple Silicon (or an Intel Mac with a 4 GB+ GPU) and about 16 GB of RAM at the default detail (`--detail medium` if it runs out). Expect 10 to 60 minutes. On other systems the script falls back to COLMAP, which gives a sparse cloud unless an NVIDIA GPU is present.
+   **Better: capture with the iPhone app** (`tools/ios/RoomCapture`). It works on any ARKit iPhone and uses whatever sensors the phone has: every phone records camera frames with ARKit's gyro-fused, real-scale camera path, and Pro phones add LiDAR depth, which helps on blank walls. It shows which directions you have not filmed yet and warns when you move too fast. AirDrop the saved `.zip` to your Mac and run `python3 tools/scan_room.py Scan-....zip -o scan`. The model then comes out in meters, upright, with the floor at 0, so **Set floor** and **Set size** are usually not needed. Build the app once: `brew install xcodegen`, `cd tools/ios/RoomCapture && xcodegen`, open `RoomCapture.xcodeproj`, pick your Apple ID under Signing, and run it on your phone (a free Apple ID works; the app lapses after 7 days).
 2. **Open it** with **Open model…** (or try the sample room). The model is kept in this browser.
 3. **Stand it up and to scale.** **Set floor**: click three spread-out spots on the floor. **Set size**: click the two ends of something you can measure and type its real length. Use **Inside view** to look around from the middle of the room (drag to turn, scroll to walk). **Save model…** writes the aligned model, so another computer can open the same one.
 4. **Place lights.** Press **Place lights** and click where each light hangs. Drag a light to move it.
@@ -116,7 +117,8 @@ To rebuild from source instead: `pip install platformio && cd firmware && pio ru
 ```
 web/index.html        the control page (single file, no dependencies)
 web/test/             simulated ESP32 + headless Chrome test (run.sh), color check
-tools/scan_room.py    video -> colored 3D model (Mac: Object Capture via tools/mac/roomscan; else COLMAP)
+tools/ios/RoomCapture iPhone capture app (ARKit poses, LiDAR depth if present)
+tools/scan_room.py    video or phone capture -> colored 3D model (Mac: Object Capture via tools/mac/roomscan; else COLMAP)
 mega/per_light/       template for the Mega side of per-light control
 firmware/src/         ESP32 firmware (PlatformIO, Arduino framework)
 firmware/test/        schedule-logic unit tests
@@ -126,7 +128,7 @@ docs/screenshots/     images used above
 ```
 
 ## Status
-Built and tested in simulation only. The video-to-3D step (the Mac Object Capture program `tools/mac/roomscan/main.swift`, and the COLMAP fallback) and the per-light Mega template have not been run: they were written on a Linux machine with no Mac, COLMAP or Mega, so the Swift file has never been compiled. The frame picking and PLY writing are tested. The prebuilt firmware in `firmware/prebuilt/` is from before per-light support; rebuild it (`pio run`) to get the `LIGHT` command. Until then the Room tab still works and saves its layout, but **Test** reports that the firmware is too old. The firmware compiles and the schedule logic and web page pass their tests, but nothing has been run on real hardware yet (ESP32 flash, Mega serial link, DS3231).
+Built and tested in simulation only. The video-to-3D step (the COLMAP fallback and the per-light Mega template have not been run. The Mac program `tools/mac/roomscan` (`main.swift`, `select.swift`) compiles and ran end to end on an Apple M5 with synthetic footage only: it has not been tried on a real room video. The iPhone app compiles for the simulator but has never run on a phone (ARKit and LiDAR need a real device), and its pose fit is only checked against synthetic data, and it reports how many frames Object Capture aligned so you can tell a bad capture. The frame picking and PLY writing are tested. The prebuilt firmware in `firmware/prebuilt/` is from before per-light support; rebuild it (`pio run`) to get the `LIGHT` command. Until then the Room tab still works and saves its layout, but **Test** reports that the firmware is too old. The firmware compiles and the schedule logic and web page pass their tests, but nothing has been run on real hardware yet (ESP32 flash, Mega serial link, DS3231).
 
 ## License
 MIT

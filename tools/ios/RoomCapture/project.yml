@@ -1,0 +1,26 @@
+name: RoomCapture
+options:
+  bundleIdPrefix: com.lathrop
+  deploymentTarget: { iOS: "16.0" }
+targets:
+  RoomCapture:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lathrop.roomcapture
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""          # set your team in Xcode > Signing & Capabilities (a free Apple ID works)
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Room Capture
+        NSCameraUsageDescription: Room Capture films the room to build a 3D model of it.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UIRequiredDeviceCapabilities: [arkit]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

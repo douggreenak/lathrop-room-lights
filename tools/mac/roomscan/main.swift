@@ -1,12 +1,14 @@
 // roomscan: photos of a room -> textured 3D model (Apple Object Capture) -> colored point cloud (PLY).
 //
-//   roomscan <frames-dir> <out-dir> [detail] [points]
+//   roomscan <frames-dir> <out-dir> [detail] [points] [pick]
 //     detail: preview | reduced | medium | full (default) | raw
 //     points: how many colored points to sample from the model surface (default 1200000)
+//     pick:   if > 0, <frames-dir> holds many candidate frames; Vision (Neural Engine) chooses this many
+//             for even view coverage before Object Capture runs (see select.swift). 0 = use every frame.
 //
 // Writes <out-dir>/model.usdz (the textured mesh, opens in Quick Look) and <out-dir>/room.ply.
 // Needs macOS 12+ and, for Object Capture, an Apple Silicon Mac or an Intel Mac with a GPU that has 4 GB+.
-// Normally run for you by scan_room.py. Build by hand: swiftc -O main.swift -o roomscan
+// Normally run for you by scan_room.py. Build by hand: swiftc -O main.swift select.swift -o roomscan
 import Foundation
 import RealityKit
 import ModelIO
@@ -17,14 +19,30 @@ func fail(_ msg: String, _ code: Int32 = 1) -> Never {
 }
 
 let args = CommandLine.arguments
-guard args.count >= 3 else { fail("usage: roomscan <frames-dir> <out-dir> [detail] [points]", 2) }
-let framesDir = URL(fileURLWithPath: args[1], isDirectory: true)
+guard args.count >= 3 else { fail("usage: roomscan <frames-dir> <out-dir> [detail] [points] [pick]", 2) }
+var framesDir = URL(fileURLWithPath: args[1], isDirectory: true)
+let pickCount = args.count > 5 ? (Int(args[5]) ?? 0) : 0
 let outDir = URL(fileURLWithPath: args[2], isDirectory: true)
 let detailName = args.count > 3 ? args[3] : "full"
 let wantedPoints = args.count > 4 ? (Int(args[4]) ?? 1_200_000) : 1_200_000
 try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
 let usdz = outDir.appendingPathComponent("model.usdz")
 let plyURL = outDir.appendingPathComponent("room.ply")
+
+// ---------------------------------------------------------------- step 0: choose the frames (Vision / Neural Engine)
+let capture = loadCapture(framesDir)        // set when <frames-dir> is an iPhone Room Capture folder
+if let c = capture {
+    print("iPhone capture: \(c.frames.count) keyframes" + (c.hasLiDAR ? ", with LiDAR depth" : ", camera and motion only"))
+} else if pickCount > 0 {
+    let picked = outDir.appendingPathComponent("picked", isDirectory: true)
+    print("Choosing the best \(pickCount) frames by view coverage and sharpness (Neural Engine)...")
+    do {
+        let n = try selectFrames(candidates: framesDir, into: picked, target: pickCount)
+        if n < 20 { fail("Only \(n) usable frames. Film a longer, slower walk-around, with steady light.") }
+        print("  kept \(n) frames")
+        framesDir = picked
+    } catch { fail("Frame selection failed: \(error)") }
+}
 
 // ---------------------------------------------------------------- step 1: Object Capture
 guard PhotogrammetrySession.isSupported else {
@@ -45,10 +63,15 @@ config.featureSensitivity = .high            // rooms have big plain walls; look
 config.isObjectMaskingEnabled = false        // a room is not a single object on a table
 
 let session: PhotogrammetrySession
-do { session = try PhotogrammetrySession(input: framesDir, configuration: config) }
+do {
+    if let c = capture { session = try PhotogrammetrySession(input: captureSamples(c, dir: framesDir), configuration: config) }
+    else { session = try PhotogrammetrySession(input: framesDir, configuration: config) }
+}
 catch { fail("Could not start Object Capture: \(error)") }
 
 var captureOK = false
+var alignedFrames = 0
+var modelPoses: [Int: SIMD3<Double>] = [:]       // sample id -> camera position in Object Capture's space
 let done = DispatchSemaphore(value: 0)
 Task {
     do {
@@ -56,8 +79,10 @@ Task {
             switch out {
             case .requestProgress(_, let f):
                 print(String(format: "  Object Capture: %3.0f%%", f * 100)); fflush(stdout)
-            case .requestComplete:
-                captureOK = true
+            case .requestComplete(let req, let result):
+                if case .modelFile = req { captureOK = true }
+                if case .poses(let poses) = result { alignedFrames = poses.posesBySample.count
+                    for (id, pose) in poses.posesBySample { let t = pose.translation; modelPoses[id] = SIMD3(Double(t.x), Double(t.y), Double(t.z)) } }
             case .requestError(_, let e):
                 FileHandle.standardError.write(Data("Object Capture failed: \(e)\n".utf8))
                 done.signal(); return
@@ -75,14 +100,20 @@ Task {
     }
     done.signal()
 }
-do { try session.process(requests: [.modelFile(url: usdz, detail: detail)]) }
+do { try session.process(requests: [.modelFile(url: usdz, detail: detail), .poses]) }
 catch { fail("Could not start the reconstruction: \(error)") }
 // Keep the main run loop turning while waiting: Object Capture reports back through it.
 while done.wait(timeout: .now() + 0.2) == .timedOut { RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.1)) }
 guard captureOK, FileManager.default.fileExists(atPath: usdz.path) else {
     fail("Object Capture did not produce a model. Film again: slower, more overlap, steady light, no blank-wall-only views.")
 }
+let totalFrames = capture?.frames.count ?? ((try? FileManager.default.contentsOfDirectory(atPath: framesDir.path).filter { $0.hasSuffix(".jpg") }.count) ?? 0)
 print("Model saved: \(usdz.path)")
+if totalFrames > 0 {
+    let pct = 100 * alignedFrames / totalFrames
+    print("Alignment: \(alignedFrames) of \(totalFrames) frames were placed in the model (\(pct)%).")
+    if pct < 70 { print("  Low. Film again: slower, more overlap, steady light, and include textured areas, not just blank walls.") }
+}
 
 // ---------------------------------------------------------------- step 2: sample colored points from the mesh
 struct Tri { var a: SIMD3<Float>, b: SIMD3<Float>, c: SIMD3<Float>
@@ -157,10 +188,20 @@ func colorAt(_ t: Tri, _ u: Float, _ v: Float) -> (UInt8, UInt8, UInt8) {
     return (b(f.x), b(f.y), b(f.z))
 }
 
+// Fit Object Capture's camera path to ARKit's: gives real meters and a y-up world.
+var similarity: Similarity? = nil
+if let c = capture {
+    let ids = c.frames.filter { modelPoses[$0.id] != nil }
+    similarity = fitSimilarity(from: ids.map { modelPoses[$0.id]! }, to: ids.map { arkitPosition($0) })
+    if let sim = similarity {
+        print(String(format: "Scale and up-direction from the phone: scale %.3f, camera path fits within %.1f cm (%d frames).", sim.scale, sim.rmsMeters * 100, sim.used))
+        if sim.rmsMeters > 0.15 { print("  Poor fit. The model may be warped or the phone lost tracking; treat the scale with care.") }
+    } else { print("Could not fit the model to the phone's tracking; the model keeps Object Capture's own size and orientation.") }
+}
+
 var rng = SystemRandomNumberGenerator()
-var body = Data(); body.reserveCapacity(wantedPoints * 15)
-var written = 0
-func put<T>(_ v: T) { withUnsafeBytes(of: v) { body.append(contentsOf: $0) } }
+var pts = [SIMD3<Float>](); pts.reserveCapacity(wantedPoints)
+var cols = [(UInt8, UInt8, UInt8)](); cols.reserveCapacity(wantedPoints)
 for _ in 0..<wantedPoints {
     let r = Double.random(in: 0..<total, using: &rng)
     var lo = 0, hi = cum.count - 1
@@ -172,9 +213,18 @@ for _ in 0..<wantedPoints {
     let p = t.a * w0 + t.b * s + t.c * q
     let uvv = t.ua * w0 + t.ub * s + t.uc * q
     let (cr, cg, cb) = colorAt(t, uvv.x, uvv.y)
-    put(p.x); put(p.y); put(p.z); put(cr); put(cg); put(cb)
-    written += 1
+    pts.append(p); cols.append((cr, cg, cb))
 }
+if let sim = similarity {
+    for i in pts.indices { let q = sim.apply(SIMD3<Double>(Double(pts[i].x), Double(pts[i].y), Double(pts[i].z))); pts[i] = SIMD3(Float(q.x), Float(q.y), Float(q.z)) }
+    let ys = pts.map { $0.y }.sorted(); let floorY = ys[Int(Double(ys.count - 1) * 0.02)]      // 2nd percentile: robust to stray low points
+    for i in pts.indices { pts[i].y -= floorY }
+    print(String(format: "  floor placed at y = 0; the model is %.1f m tall", Double(ys[Int(Double(ys.count - 1) * 0.98)] - floorY)))
+}
+var body = Data(); body.reserveCapacity(pts.count * 15)
+func put<T>(_ v: T) { withUnsafeBytes(of: v) { body.append(contentsOf: $0) } }
+for i in pts.indices { put(pts[i].x); put(pts[i].y); put(pts[i].z); put(cols[i].0); put(cols[i].1); put(cols[i].2) }
+let written = pts.count
 let header = "ply\nformat binary_little_endian 1.0\nelement vertex \(written)\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n"
 var file = Data(header.utf8); file.append(body)
 do { try file.write(to: plyURL) } catch { fail("Could not write room.ply: \(error)") }

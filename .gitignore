@@ -2,3 +2,5 @@
 .pio/
 .DS_Store
 __pycache__/
+tools/ios/RoomCapture/RoomCapture.xcodeproj/
+tools/ios/RoomCapture/Sources/Info.plist

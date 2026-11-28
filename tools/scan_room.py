@@ -27,6 +27,18 @@ def need(tool, hint):
     if shutil.which(tool) is None:
         sys.exit(f"'{tool}' was not found. {hint}")
 
+def extract_candidates(video, frames_dir, fps, max_candidates, width):
+    """Mac engine: dump many evenly timed frames. roomscan's Vision pass (Neural Engine) then picks the final set."""
+    os.makedirs(frames_dir, exist_ok=True)
+    for f in os.listdir(frames_dir):
+        if f.endswith('.jpg'): os.remove(os.path.join(frames_dir, f))
+    run(['ffmpeg', '-v', 'error', '-y', '-i', video, '-vf', f'fps={fps},scale={width}:-2',
+         '-qscale:v', '2', '-frames:v', str(max_candidates), os.path.join(frames_dir, 'cand_%05d.jpg')])
+    n = len([f for f in os.listdir(frames_dir) if f.endswith('.jpg')])
+    if n < 20:
+        sys.exit(f'Only {n} frames came out of the video. Film a longer, slower walk-around (at least 30 seconds).')
+    return n
+
 def extract_frames(video, frames_dir, fps, max_frames, width, oversample=3):
     """Pull frames out of the video. Takes `oversample` times as many as needed, then keeps the sharpest
     of each group (a blurry frame makes a smaller JPEG), which matters for handheld video."""
@@ -96,15 +108,30 @@ def build_roomscan(out_dir):
     exe = os.path.join(out_dir, 'roomscan')
     if not os.path.isfile(exe) or os.path.getmtime(exe) < os.path.getmtime(src):
         print('Building the Mac scanner (one time)...')
-        run(['swiftc', '-O', src, '-o', exe])
+        run(['swiftc', '-O', src, os.path.join(os.path.dirname(src), 'select.swift'), '-o', exe])
     return exe
+
+def phone_capture(path, out_dir):
+    """If `path` is a Room Capture folder or its .zip (from the iPhone app), return the folder; else None."""
+    if os.path.isdir(path) and os.path.isfile(os.path.join(path, 'meta.json')): return path
+    if path.lower().endswith('.zip') and os.path.isfile(path):
+        import zipfile
+        with zipfile.ZipFile(path) as z:
+            if not any(n.endswith('meta.json') for n in z.namelist()): return None
+            dest = os.path.join(out_dir, 'phone_capture')
+            shutil.rmtree(dest, ignore_errors=True); z.extractall(dest)
+        for root, _dirs, files in os.walk(dest):
+            if 'meta.json' in files: return root
+    return None
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('video'); ap.add_argument('-o', '--out', default='scan_out')
     ap.add_argument('--engine', choices=['auto', 'mac', 'colmap'], default='auto')
-    ap.add_argument('--fps', type=float, default=2, help='frames per second to use from the video (default 2)')
-    ap.add_argument('--max-frames', type=int, default=300, help='stop after this many frames (default 300)')
+    ap.add_argument('--fps', type=float, default=2, help='COLMAP: frames per second to use from the video (default 2)')
+    ap.add_argument('--max-frames', type=int, default=300, help='frames to give the 3D builder (default 300). On a Mac, Vision picks this many from a denser set')
+    ap.add_argument('--candidates', type=int, default=1200, help='Mac only: how many evenly timed frames Vision chooses from (default 1200)')
+    ap.add_argument('--candidate-fps', type=float, default=8, help='Mac only: candidate frames per second of video (default 8)')
     ap.add_argument('--width', type=int, default=0, help='frame width in pixels (default 2560 on Mac, 1600 for COLMAP)')
     ap.add_argument('--detail', choices=['medium', 'full', 'raw'], default='full', help='Mac only: model detail. Lower it if the Mac runs out of memory')
     ap.add_argument('--points', type=int, default=1200000, help='Mac only: colored points to sample from the model')
@@ -113,6 +140,16 @@ def main():
     ap.add_argument('--no-trim', action='store_true', help='COLMAP only: keep stray far-away points')
     a = ap.parse_args()
 
+    cap = phone_capture(a.video, a.out)
+    if cap:
+        if platform.system() != 'Darwin': sys.exit('iPhone captures are processed on a Mac.')
+        need('swiftc', 'Run `xcode-select --install` once to get the Swift compiler, then try again.')
+        os.makedirs(a.out, exist_ok=True)
+        print('iPhone capture found (from the Room Capture app): using its camera poses and depth.')
+        print('Building the 3D model with Object Capture. This takes roughly 10-60 minutes.')
+        run([build_roomscan(a.out), cap, a.out, a.detail, str(a.points), '0'])
+        print(f'\nDone: {os.path.join(a.out, "room.ply")} (in meters, y up, floor at 0)\nOpen web/index.html, go to the Room tab, and press "Open model".')
+        return
     if not os.path.isfile(a.video): sys.exit(f'No such file: {a.video}')
     need('ffmpeg', 'Install it with `brew install ffmpeg` (Mac) or `sudo apt install ffmpeg`.')
     engine = a.engine
@@ -126,15 +163,19 @@ def main():
     frames = os.path.join(a.out, 'frames')
     width = a.width or (2560 if engine == 'mac' else 1600)
 
-    print(f'Step 1/3: taking the sharpest frames from the video (engine: {engine})')
-    n = extract_frames(a.video, frames, a.fps, a.max_frames, width)
-    print(f'  {n} frames')
+    print(f'Step 1/3: reading the video (engine: {engine})')
+    if engine == 'mac':
+        n = extract_candidates(a.video, frames, a.candidate_fps, a.candidates, width)
+        print(f'  {n} candidate frames; the Neural Engine will pick the best {a.max_frames} next')
+    else:
+        n = extract_frames(a.video, frames, a.fps, a.max_frames, width)
+        print(f'  {n} frames')
     out_ply = os.path.join(a.out, 'room.ply')
 
     if engine == 'mac':
         print('Step 2/3: building the 3D model with Object Capture. This takes roughly 10-60 minutes.')
         exe = build_roomscan(a.out)
-        run([exe, frames, a.out, a.detail, str(a.points)])
+        run([exe, frames, a.out, a.detail, str(a.points), str(a.max_frames)])
         print('Step 3/3: done')
     else:
         colmap_reconstruct(a, frames, out_ply)
