@@ -34,4 +34,10 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=10:duration=15', vid], check=True)
     n = s.extract_frames(vid, os.path.join(d, 'frames'), 2, 400, 320)
     check('ffmpeg frame extraction (15 s at 2 fps = 30)', n == 30)
+    check('frames renumbered 00001..', sorted(os.listdir(os.path.join(d, 'frames')))[0] == '00001.jpg' and not any(f.startswith('raw_') for f in os.listdir(os.path.join(d, 'frames'))))
+    fd = os.path.join(d, 'sharp'); os.makedirs(fd)
+    for i, size in enumerate([100, 900, 300, 50, 60, 70]):            # two groups of three; the biggest file wins
+        open(os.path.join(fd, f'raw_{i+1:05d}.jpg'), 'wb').write(b'x' * size)
+    kept = s.pick_sharpest(fd, 3)
+    check('keeps the sharpest frame of each group', kept == 2 and os.path.getsize(os.path.join(fd, '00001.jpg')) == 900 and os.path.getsize(os.path.join(fd, '00002.jpg')) == 70)
 sys.exit(0 if ok else 1)

@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
-"""Turn a video of a room into a colored 3D point cloud (PLY) for the Room tab in web/index.html.
+"""Turn a video of a room into a colored 3D model (PLY) for the Room tab in web/index.html.
 
     python3 tools/scan_room.py my_room.mp4 -o scan_out
 
-What it does
-  1. ffmpeg pulls still frames out of the video.
-  2. COLMAP (structure-from-motion) works out where the camera was for every frame and builds a 3D
-     point cloud with the real colors from the video.
-  3. The result is written to <out>/room.ply. Open that file in the Room tab.
+On a Mac this uses Apple's Object Capture (the same engine as Reality Composer / Object Capture apps):
+it builds a dense, textured mesh from the video frames, then samples ~1.2 million colored points from it.
+That is the high-quality path and needs no GPU setup.
+  one-time setup:  xcode-select --install      (gives the Swift compiler)
+                   brew install ffmpeg
+  needs: macOS 12+, Apple Silicon (or an Intel Mac with a 4 GB+ GPU), 16 GB RAM is comfortable for 'full' detail.
 
-You need ffmpeg and COLMAP installed (COLMAP: `sudo apt install colmap` or `brew install colmap`).
-COLMAP's dense step needs an NVIDIA GPU. Without one you get the sparse cloud: thousands of colored points
-on edges and textured surfaces. That is enough to place lights, but it will not look like a solid surface.
+Elsewhere (Linux/Windows) it falls back to COLMAP (`--engine colmap`), which gives a sparse cloud unless
+you have an NVIDIA GPU for its dense step.
+
+Output: <out>/room.ply (open it in the Room tab). On a Mac you also get <out>/model.usdz, the textured mesh.
 
 Only the Python standard library is used.
 """
-import argparse, os, shutil, struct, subprocess, sys
+import argparse, os, platform, shutil, struct, subprocess, sys
 
 def run(cmd):
     print('+', ' '.join(cmd), flush=True)
@@ -25,16 +27,30 @@ def need(tool, hint):
     if shutil.which(tool) is None:
         sys.exit(f"'{tool}' was not found. {hint}")
 
-def extract_frames(video, frames_dir, fps, max_frames, width):
+def extract_frames(video, frames_dir, fps, max_frames, width, oversample=3):
+    """Pull frames out of the video. Takes `oversample` times as many as needed, then keeps the sharpest
+    of each group (a blurry frame makes a smaller JPEG), which matters for handheld video."""
     os.makedirs(frames_dir, exist_ok=True)
     for f in os.listdir(frames_dir):
         if f.endswith('.jpg'): os.remove(os.path.join(frames_dir, f))
-    run(['ffmpeg', '-v', 'error', '-y', '-i', video, '-vf', f'fps={fps},scale={width}:-2',
-         '-qscale:v', '2', '-frames:v', str(max_frames), os.path.join(frames_dir, '%05d.jpg')])
-    n = len([f for f in os.listdir(frames_dir) if f.endswith('.jpg')])
+    run(['ffmpeg', '-v', 'error', '-y', '-i', video, '-vf', f'fps={fps * oversample},scale={width}:-2',
+         '-qscale:v', '2', '-frames:v', str(max_frames * oversample), os.path.join(frames_dir, 'raw_%05d.jpg')])
+    n = pick_sharpest(frames_dir, oversample)
     if n < 20:
         sys.exit(f'Only {n} frames came out of the video. Film a longer, slower walk-around (at least 30 seconds) or raise --fps.')
     return n
+
+def pick_sharpest(frames_dir, group):
+    raw = sorted(f for f in os.listdir(frames_dir) if f.startswith('raw_') and f.endswith('.jpg'))
+    keep = []
+    for i in range(0, len(raw), group):
+        grp = raw[i:i + group]
+        keep.append(max(grp, key=lambda f: os.path.getsize(os.path.join(frames_dir, f))))
+    for f in raw:
+        if f not in keep: os.remove(os.path.join(frames_dir, f))
+    for i, f in enumerate(keep):
+        os.rename(os.path.join(frames_dir, f), os.path.join(frames_dir, f'{i + 1:05d}.jpg'))
+    return len(keep)
 
 # ---- COLMAP sparse model (points3D.bin) -> list of (x, y, z, r, g, b) --------------------------------
 def read_points3d_bin(path):
@@ -75,36 +91,63 @@ def largest_sparse_model(sparse_dir):
 def has_nvidia():
     return shutil.which('nvidia-smi') is not None
 
+def build_roomscan(out_dir):
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mac', 'roomscan', 'main.swift')
+    exe = os.path.join(out_dir, 'roomscan')
+    if not os.path.isfile(exe) or os.path.getmtime(exe) < os.path.getmtime(src):
+        print('Building the Mac scanner (one time)...')
+        run(['swiftc', '-O', src, '-o', exe])
+    return exe
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('video'); ap.add_argument('-o', '--out', default='scan_out')
-    ap.add_argument('--fps', type=float, default=2, help='frames per second to take from the video (default 2)')
-    ap.add_argument('--max-frames', type=int, default=400, help='stop after this many frames (default 400)')
-    ap.add_argument('--width', type=int, default=1600, help='frame width in pixels (default 1600)')
-    ap.add_argument('--quality', choices=['low', 'medium', 'high'], default='medium')
-    ap.add_argument('--dense', choices=['auto', 'yes', 'no'], default='auto', help='dense step needs an NVIDIA GPU')
-    ap.add_argument('--no-trim', action='store_true', help='keep stray far-away points')
+    ap.add_argument('--engine', choices=['auto', 'mac', 'colmap'], default='auto')
+    ap.add_argument('--fps', type=float, default=2, help='frames per second to use from the video (default 2)')
+    ap.add_argument('--max-frames', type=int, default=300, help='stop after this many frames (default 300)')
+    ap.add_argument('--width', type=int, default=0, help='frame width in pixels (default 2560 on Mac, 1600 for COLMAP)')
+    ap.add_argument('--detail', choices=['medium', 'full', 'raw'], default='full', help='Mac only: model detail. Lower it if the Mac runs out of memory')
+    ap.add_argument('--points', type=int, default=1200000, help='Mac only: colored points to sample from the model')
+    ap.add_argument('--quality', choices=['low', 'medium', 'high'], default='medium', help='COLMAP only')
+    ap.add_argument('--dense', choices=['auto', 'yes', 'no'], default='auto', help='COLMAP only: dense step needs an NVIDIA GPU')
+    ap.add_argument('--no-trim', action='store_true', help='COLMAP only: keep stray far-away points')
     a = ap.parse_args()
 
     if not os.path.isfile(a.video): sys.exit(f'No such file: {a.video}')
-    need('ffmpeg', 'Install it with `sudo apt install ffmpeg` or `brew install ffmpeg`.')
-    need('colmap', 'Install it with `sudo apt install colmap` or `brew install colmap` (https://colmap.github.io).')
+    need('ffmpeg', 'Install it with `brew install ffmpeg` (Mac) or `sudo apt install ffmpeg`.')
+    engine = a.engine
+    if engine == 'auto': engine = 'mac' if platform.system() == 'Darwin' and shutil.which('swiftc') else 'colmap'
+    if engine == 'mac':
+        if platform.system() != 'Darwin': sys.exit('The mac engine only runs on a Mac.')
+        need('swiftc', 'Run `xcode-select --install` once to get the Swift compiler, then try again.')
+    else:
+        need('colmap', 'Install it with `brew install colmap` or `sudo apt install colmap` (https://colmap.github.io).')
     os.makedirs(a.out, exist_ok=True)
-    frames, ws = os.path.join(a.out, 'frames'), os.path.join(a.out, 'colmap')
-    os.makedirs(ws, exist_ok=True)
+    frames = os.path.join(a.out, 'frames')
+    width = a.width or (2560 if engine == 'mac' else 1600)
 
-    print('Step 1/3: taking frames from the video')
-    n = extract_frames(a.video, frames, a.fps, a.max_frames, a.width)
+    print(f'Step 1/3: taking the sharpest frames from the video (engine: {engine})')
+    n = extract_frames(a.video, frames, a.fps, a.max_frames, width)
     print(f'  {n} frames')
+    out_ply = os.path.join(a.out, 'room.ply')
 
+    if engine == 'mac':
+        print('Step 2/3: building the 3D model with Object Capture. This takes roughly 10-60 minutes.')
+        exe = build_roomscan(a.out)
+        run([exe, frames, a.out, a.detail, str(a.points)])
+        print('Step 3/3: done')
+    else:
+        colmap_reconstruct(a, frames, out_ply)
+    print(f'\nDone: {out_ply}\nOpen web/index.html, go to the Room tab, and press "Open model".')
+
+def colmap_reconstruct(a, frames, out_ply):
+    ws = os.path.join(a.out, 'colmap'); os.makedirs(ws, exist_ok=True)
     dense = a.dense == 'yes' or (a.dense == 'auto' and has_nvidia())
     print(f'Step 2/3: COLMAP reconstruction ({"dense" if dense else "sparse only, no NVIDIA GPU found"}). This can take a long time.')
     run(['colmap', 'automatic_reconstructor', '--workspace_path', ws, '--image_path', frames,
          '--data_type', 'video', '--quality', a.quality, '--single_camera', '1',
          '--dense', '1' if dense else '0', '--use_gpu', '1' if has_nvidia() else '0'])
-
     print('Step 3/3: writing room.ply')
-    out_ply = os.path.join(a.out, 'room.ply')
     fused = os.path.join(ws, 'dense', '0', 'fused.ply')
     if dense and os.path.isfile(fused):
         shutil.copyfile(fused, out_ply); print('  dense cloud copied')
@@ -118,7 +161,6 @@ def main():
         if not a.no_trim: pts = trim_outliers(pts)
         if len(pts) < 500: print(f'  Warning: only {len(pts)} points. The result will be thin; try filming again, slower.')
         write_ply(out_ply, pts); print(f'  {len(pts)} points')
-    print(f'\nDone: {out_ply}\nOpen web/index.html, go to the Room tab, and press "Open model".')
 
 if __name__ == '__main__':
     main()

@@ -66,8 +66,13 @@ Notes:
 If **Connect** does nothing, the school may have disabled Web Serial in Chrome. Test with <https://googlechromelabs.github.io/serial-terminal/>.
 
 ## 3D room and per-light mapping (Room tab)
-1. **Make the model from a video.** Film the room slowly with a phone (walls, floor and ceiling, with plenty of overlap). Then, on a computer with ffmpeg and COLMAP installed (`sudo apt install ffmpeg colmap`):
-   `python3 tools/scan_room.py room.mp4 -o scan` writes `scan/room.ply`, a colored point cloud. COLMAP's dense step needs an NVIDIA GPU; without one you get the sparse cloud (colored points on edges and textured surfaces), which is enough to place lights.
+1. **Make the model from a video (one time, on your Mac).** Film the room slowly with a phone: walk a loop along the walls, then a second loop nearer the middle, pointing at walls, floor and ceiling, with plenty of overlap, steady light, and no fast turns. One to three minutes. Then:
+   ```
+   xcode-select --install      # once: Swift compiler
+   brew install ffmpeg         # once
+   python3 tools/scan_room.py room.mp4 -o scan
+   ```
+   On a Mac this uses Apple's Object Capture: it keeps the sharpest frames, builds a dense textured mesh (`scan/model.usdz`, opens in Quick Look), and samples 1.2 million colored points from it into `scan/room.ply`. Needs macOS 12+, Apple Silicon (or an Intel Mac with a 4 GB+ GPU) and about 16 GB of RAM at the default detail (`--detail medium` if it runs out). Expect 10 to 60 minutes. On other systems the script falls back to COLMAP, which gives a sparse cloud unless an NVIDIA GPU is present.
 2. **Open it** with **Open model…** (or try the sample room). The model is kept in this browser.
 3. **Stand it up and to scale.** **Set floor**: click three spread-out spots on the floor. **Set size**: click the two ends of something you can measure and type its real length. Use **Inside view** to look around from the middle of the room (drag to turn, scroll to walk). **Save model…** writes the aligned model, so another computer can open the same one.
 4. **Place lights.** Press **Place lights** and click where each light hangs. Drag a light to move it.
@@ -111,7 +116,7 @@ To rebuild from source instead: `pip install platformio && cd firmware && pio ru
 ```
 web/index.html        the control page (single file, no dependencies)
 web/test/             simulated ESP32 + headless Chrome test (run.sh), color check
-tools/scan_room.py    video -> colored 3D point cloud (needs ffmpeg + COLMAP)
+tools/scan_room.py    video -> colored 3D model (Mac: Object Capture via tools/mac/roomscan; else COLMAP)
 mega/per_light/       template for the Mega side of per-light control
 firmware/src/         ESP32 firmware (PlatformIO, Arduino framework)
 firmware/test/        schedule-logic unit tests
@@ -121,7 +126,7 @@ docs/screenshots/     images used above
 ```
 
 ## Status
-Built and tested in simulation only. The video-to-3D step (`scan_room.py` running COLMAP) and the per-light Mega template have not been run: COLMAP and the Mega were not available when they were written. The prebuilt firmware in `firmware/prebuilt/` is from before per-light support; rebuild it (`pio run`) to get the `LIGHT` command. Until then the Room tab still works and saves its layout, but **Test** reports that the firmware is too old. The firmware compiles and the schedule logic and web page pass their tests, but nothing has been run on real hardware yet (ESP32 flash, Mega serial link, DS3231).
+Built and tested in simulation only. The video-to-3D step (the Mac Object Capture program `tools/mac/roomscan/main.swift`, and the COLMAP fallback) and the per-light Mega template have not been run: they were written on a Linux machine with no Mac, COLMAP or Mega, so the Swift file has never been compiled. The frame picking and PLY writing are tested. The prebuilt firmware in `firmware/prebuilt/` is from before per-light support; rebuild it (`pio run`) to get the `LIGHT` command. Until then the Room tab still works and saves its layout, but **Test** reports that the firmware is too old. The firmware compiles and the schedule logic and web page pass their tests, but nothing has been run on real hardware yet (ESP32 flash, Mega serial link, DS3231).
 
 ## License
 MIT
