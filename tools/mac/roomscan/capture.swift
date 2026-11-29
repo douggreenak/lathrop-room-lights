@@ -14,7 +14,33 @@ struct CapMeta: Codable { var version: Int; var device: String; var hasLiDAR: Bo
 
 func loadCapture(_ dir: URL) -> CapMeta? {
     guard let d = try? Data(contentsOf: dir.appendingPathComponent("meta.json")) else { return nil }
-    return try? JSONDecoder().decode(CapMeta.self, from: d)
+    guard var m = try? JSONDecoder().decode(CapMeta.self, from: d) else { return nil }
+    // A capture where almost every frame has LiDAR depth must not contain frames with missing or entirely empty depth:
+    // Object Capture crashed (SIGSEGV in a buffer clear during reconstruction, ~28%) on such a capture.
+    func hasDepth(_ f: CapFrame) -> Bool {
+        guard let dn = f.depth, let w = f.depthWidth, let h = f.depthHeight,
+              let attrs = try? FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent(dn).path),
+              (attrs[.size] as? Int) == w * h * 4 else { return false }
+        return true
+    }
+    // Fraction of pixels with a usable depth. Fast motion leaves some frames with a depth map that is entirely empty.
+    func validFraction(_ f: CapFrame) -> Double {
+        guard let dn = f.depth, let raw = try? Data(contentsOf: dir.appendingPathComponent(dn)), raw.count >= 4 else { return 0 }
+        let n = raw.count / 4
+        let ok = raw.withUnsafeBytes { (b: UnsafeRawBufferPointer) -> Int in
+            let p = b.bindMemory(to: Float.self); var c = 0
+            for i in 0..<n where p[i].isFinite && p[i] > 0.05 { c += 1 }
+            return c
+        }
+        return Double(ok) / Double(n)
+    }
+    let usable = m.frames.filter { hasDepth($0) && validFraction($0) >= 0.05 }
+    if usable.count >= m.frames.count * 8 / 10, usable.count < m.frames.count {
+        let dropped = m.frames.filter { f in !usable.contains { $0.id == f.id } }.map { $0.id }
+        print("Dropping \(dropped.count) frame(s) whose LiDAR depth is missing or empty (the rest have it): \(dropped.map(String.init).joined(separator: ", "))")
+        m.frames = usable
+    }
+    return m
 }
 
 private let ciContext = CIContext()
@@ -29,7 +55,7 @@ func captureSamples(_ meta: CapMeta, dir: URL) -> AnySequence<PhotogrammetrySamp
         guard let buf = pb else { return nil }
         ciContext.render(img, to: buf)
         var s = PhotogrammetrySample(id: f.id, image: buf)
-        if let dn = f.depth, let w = f.depthWidth, let h = f.depthHeight,
+        if ProcessInfo.processInfo.environment["ROOMSCAN_NODEPTH"] == nil, let dn = f.depth, let w = f.depthWidth, let h = f.depthHeight,
            let raw = try? Data(contentsOf: dir.appendingPathComponent(dn)), raw.count == w * h * 4 {
             var dpb: CVPixelBuffer?
             CVPixelBufferCreate(nil, w, h, kCVPixelFormatType_DepthFloat32, nil, &dpb)
@@ -37,8 +63,17 @@ func captureSamples(_ meta: CapMeta, dir: URL) -> AnySequence<PhotogrammetrySamp
                 CVPixelBufferLockBaseAddress(db, [])
                 let stride = CVPixelBufferGetBytesPerRow(db)
                 let base = CVPixelBufferGetBaseAddress(db)!
-                raw.withUnsafeBytes { src in
-                    for y in 0..<h { memcpy(base + y * stride, src.baseAddress! + y * w * 4, w * 4) }
+                raw.withUnsafeBytes { (src: UnsafeRawBufferPointer) in
+                    let sp = src.bindMemory(to: Float.self)
+                    for y in 0..<h {
+                        let row = (base + y * stride).assumingMemoryBound(to: Float.self)
+                        for x in 0..<w {
+                            // Only plausible LiDAR readings go to Object Capture. Zeros, infinities and far outliers (seen: exact 0 and 24 m)
+                            // are replaced by NaN, "no data", which is what a depth map from a good capture uses.
+                            let v = sp[y * w + x]
+                            row[x] = (v.isFinite && v > 0.05 && v < 15) ? v : Float.nan
+                        }
+                    }
                 }
                 CVPixelBufferUnlockBaseAddress(db, [])
                 s.depthDataMap = db
