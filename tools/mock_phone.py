@@ -13,7 +13,7 @@ def msg(t, payload): return struct.pack('>IB', len(payload) + 1, t) + payload
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('zip'); ap.add_argument('--fps', type=float, default=6)
-    ap.add_argument('--max', type=int, default=150); ap.add_argument('--port', type=int, default=5760); ap.add_argument('--scan-name'); ap.add_argument('--skip', type=int, default=0); a = ap.parse_args()
+    ap.add_argument('--max', type=int, default=150); ap.add_argument('--port', type=int, default=5760); ap.add_argument('--scan-name'); ap.add_argument('--skip', type=int, default=0); ap.add_argument('--no-size', action='store_true'); a = ap.parse_args()
     z = zipfile.ZipFile(a.zip); names = z.namelist()
     root = next(n for n in names if n.endswith('meta.json'))[:-len('meta.json')]
     meta = json.loads(z.read(root + 'meta.json'))
@@ -25,7 +25,7 @@ def main():
     box[0][1] -= 0.3; box[1][1] -= 0.3
     scan = a.scan_name or root.strip('/').split('/')[-1] or 'Scan-mock'
     c.sendall(msg(1, json.dumps(dict(scan=scan, device='iPhone', hasLiDAR=meta['hasLiDAR'],
-                                     imageWidth=meta['imageWidth'], imageHeight=meta['imageHeight'])).encode()))
+                                     imageWidth=0 if a.no_size else meta['imageWidth'], imageHeight=0 if a.no_size else meta['imageHeight'])).encode()))
     # The Mac answers a hello with the ids it already holds completely.
     have = set(); c.settimeout(5)
     try:

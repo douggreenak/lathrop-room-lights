@@ -30,7 +30,17 @@ let usdz = outDir.appendingPathComponent("model.usdz")
 let plyURL = outDir.appendingPathComponent("room.ply")
 
 // ---------------------------------------------------------------- step 0: choose the frames (Vision / Neural Engine)
-let capture = loadCapture(framesDir)        // set when <frames-dir> is an iPhone Room Capture folder
+var capture = loadCapture(framesDir)        // set when <frames-dir> is an iPhone Room Capture folder
+if var c = capture, pickCount > 0, pickCount < c.frames.count {
+    // Very large captures crash Object Capture at full detail: keep the best `pickCount` frames (sharp, well exposed, even view coverage).
+    print("Choosing the best \(pickCount) of \(c.frames.count) frames by sharpness and view coverage (Neural Engine)...")
+    do {
+        let chosen = try chooseFrames(candidates: framesDir.appendingPathComponent("frames"), target: pickCount)
+        let ids = Set(chosen.compactMap { Int($0.url.deletingPathExtension().lastPathComponent) })
+        let kept = c.frames.filter { ids.contains($0.id) }
+        if kept.count >= 20 { c.frames = kept; capture = c; print("  kept \(kept.count) frames") }
+    } catch { fail("Frame selection failed: \(error)") }
+}
 if let c = capture {
     print("iPhone capture: \(c.frames.count) keyframes" + (c.hasLiDAR ? ", with LiDAR depth" : ", camera and motion only"))
 } else if pickCount > 0 {

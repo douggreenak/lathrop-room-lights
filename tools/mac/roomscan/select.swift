@@ -56,12 +56,13 @@ private func exposureOK(_ g: [Float]) -> Bool {
     return Float(dark) / n < 0.35 && Float(bright) / n < 0.25
 }
 
-func selectFrames(candidates dir: URL, into outDir: URL, target: Int) throws -> Int {
+/// Same as selectFrames but just returns the chosen frames (used to thin an iPhone capture, where the files stay in place).
+func chooseFrames(candidates dir: URL, target: Int) throws -> [FrameInfo] {
     let fm = FileManager.default
     let files = try fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
         .filter { $0.pathExtension.lowercased() == "jpg" }
         .sorted { $0.lastPathComponent < $1.lastPathComponent }
-    guard !files.isEmpty else { return 0 }
+    guard !files.isEmpty else { return [] }
 
     // Score everything in parallel; the feature print request is what lands on the Neural Engine.
     var infos = [FrameInfo?](repeating: nil, count: files.count)
@@ -84,7 +85,7 @@ func selectFrames(candidates dir: URL, into outDir: URL, target: Int) throws -> 
     let all = infos.compactMap { $0 }
     let usable = all.filter { $0.exposureOK && $0.print != nil }
     let pool = usable.count >= 20 ? usable : all          // never throw everything away over exposure
-    if pool.count <= target { return try write(pool, to: outDir) }
+    if pool.count <= target { return pool }
 
     // Reject the blurriest 15%: handheld shake. (Relative to this video, so it works for any phone.)
     let sortedSharp = pool.map { $0.sharp }.sorted()
@@ -101,7 +102,7 @@ func selectFrames(candidates dir: URL, into outDir: URL, target: Int) throws -> 
     var cumulative = [Float](repeating: 0, count: crisp.count)
     for i in 1..<crisp.count { cumulative[i] = cumulative[i - 1] + dist(crisp[i - 1], crisp[i]) }
     let total = cumulative.last ?? 0
-    guard total > 0 else { return try write(Array(crisp.prefix(target)), to: outDir) }
+    guard total > 0 else { return Array(crisp.prefix(target)) }
 
     // Cut the path into `target` equal pieces of view change; keep the sharpest frame of each piece.
     var picked: [FrameInfo] = []
@@ -116,7 +117,11 @@ func selectFrames(candidates dir: URL, into outDir: URL, target: Int) throws -> 
         }
         lo = min(hi + 1, crisp.count - 1)
     }
-    return try write(picked, to: outDir)
+    return picked
+}
+
+func selectFrames(candidates dir: URL, into outDir: URL, target: Int) throws -> Int {
+    try write(try chooseFrames(candidates: dir, target: target), to: outDir)
 }
 
 private func write(_ frames: [FrameInfo], to outDir: URL) throws -> Int {

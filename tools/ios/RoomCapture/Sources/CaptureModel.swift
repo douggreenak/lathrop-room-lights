@@ -268,7 +268,9 @@ final class CaptureModel: NSObject, ObservableObject, ARSessionDelegate {
         guard let jpeg = ci.jpegRepresentation(of: ciImage, colorSpace: cs,
                                                options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.92]) else { return }
         do { try jpeg.write(to: dir.appendingPathComponent("frames/\(name).jpg")) } catch { return }
+        let hadSize = imgSize.w > 0
         imgSize = (CVPixelBufferGetWidth(frame.capturedImage), CVPixelBufferGetHeight(frame.capturedImage))
+        if !hadSize && streamer.connected { streamer.sendLive(1, helloData()) }       // the first hello went out with size 0
 
         var depthName: String?, dw: Int?, dh: Int?
         if let sd = frame.sceneDepth {

@@ -135,6 +135,7 @@ def main():
     ap.add_argument('--candidate-fps', type=float, default=8, help='Mac only: candidate frames per second of video (default 8)')
     ap.add_argument('--width', type=int, default=0, help='frame width in pixels (default 2560 on Mac, 1600 for COLMAP)')
     ap.add_argument('--detail', choices=['medium', 'full', 'raw'], default='full', help='Mac only: model detail. Lower it if the Mac runs out of memory')
+    ap.add_argument('--phone-frames', default='0', help='iPhone captures: keep this many of the best frames (0 = all). A comma list such as 1200,1000,850 tries each size until Object Capture survives')
     ap.add_argument('--points', type=int, default=1200000, help='Mac only: colored points to sample from the model')
     ap.add_argument('--quality', choices=['low', 'medium', 'high'], default='medium', help='COLMAP only')
     ap.add_argument('--dense', choices=['auto', 'yes', 'no'], default='auto', help='COLMAP only: dense step needs an NVIDIA GPU')
@@ -148,7 +149,17 @@ def main():
         os.makedirs(a.out, exist_ok=True)
         print('iPhone capture found (from the Room Capture app): using its camera poses and depth.')
         print('Building the 3D model with Object Capture. This takes roughly 10-60 minutes.')
-        run([build_roomscan(a.out), cap, a.out, a.detail, str(a.points), '0'])
+        exe = build_roomscan(a.out)
+        # Very large captures can crash Apple's Object Capture at full detail (seen at ~1,500 frames). roomscan keeps the
+        # best N frames (sharp, well exposed, even coverage). `--phone-frames 1200,1000,850` tries each size until one works.
+        sizes = [int(x) for x in str(a.phone_frames).split(',') if x.strip() != ''] or [0]
+        for k, n in enumerate(sizes):
+            try:
+                run([exe, cap, a.out, a.detail, str(a.points), str(n)]); break
+            except subprocess.CalledProcessError as e:
+                if e.returncode == -11 and k + 1 < len(sizes):
+                    print(f'Object Capture crashed with {n or "all"} frames. Trying {sizes[k + 1]}.', flush=True); continue
+                raise
         print(f'\nDone: {os.path.join(a.out, "room.ply")} (in meters, y up, floor at 0)\nOpen web/index.html, go to the Room tab, and press "Open model".')
         return
     if not os.path.isfile(a.video): sys.exit(f'No such file: {a.video}')

@@ -56,7 +56,7 @@ enum DebugSnapshots {
         }
         // wait for the first textured model (up to 15 minutes), then take the pictures
         func ready(_ tries: Int) {
-            if !model.meshInfo.isEmpty || tries > 180 {
+            if !model.meshInfo.isEmpty || tries > 180 || (ProcessInfo.processInfo.environment["SNAP_NOMESH"] != nil && model.fullReceived > 0 && model.fullReceived == model.fullTotal) {
                 fputs("mesh: \(model.meshInfo) | dense \(model.denseCount) | full \(model.fullReceived)/\(model.fullTotal) | status \(model.previewStatus)\n", stderr); run(0) }
             else { DispatchQueue.main.asyncAfter(deadline: .now() + 5) { ready(tries + 1) } }
         }

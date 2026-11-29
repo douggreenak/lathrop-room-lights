@@ -222,6 +222,11 @@ final class LiveModel: ObservableObject {
     /// Turns one frame (preview photo, depth, tracked points) into the live picture: path, colored points, blur score, dense surface.
     private func ingest(_ fr: CapFrame, jpeg: Data, depth: Data, pts: Data) {
         let w = WireFrame(frame: fr, jpegBytes: 0, depthBytes: 0, pointBytes: 0)
+        // The phone's first hello can arrive before it knows the image size (0). The principal point sits near the middle of the image,
+        // so twice the principal point recovers the size. Without it every depth pixel lands on one ray (streaks).
+        if meta.imageWidth <= 0, fr.intrinsics.count == 9, fr.intrinsics[6] > 0, fr.intrinsics[7] > 0 {
+            meta.imageWidth = Int((fr.intrinsics[6] * 2).rounded()); meta.imageHeight = Int((fr.intrinsics[7] * 2).rounded())
+        }
         let t = w.frame.transform
         let pos = SIMD3<Float>(t[12], t[13], t[14])
         let f = SIMD3<Float>(-t[8], -t[9], -t[10])
