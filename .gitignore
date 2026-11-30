@@ -6,3 +6,4 @@ tools/ios/RoomCapture/RoomCapture.xcodeproj/
 tools/ios/RoomCapture/Sources/Info.plist
 tools/mac/RoomLive/RoomLive.xcodeproj/
 tools/mac/RoomLive/Sources/Info.plist
+firmware/src/secrets.h

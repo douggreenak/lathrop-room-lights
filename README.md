@@ -5,7 +5,7 @@ Replaces the Raspberry Pi with an ESP32 that runs the bell schedule on its own. 
 ```
  Computer (Chrome, only when changing things)
         | USB
-     [ ESP32 + DS3231 clock ] --GPIO25 (TX) ---> Mega pin 0 (RX0) --> 7 pixel strips (unchanged)
+     [ ESP32 (time from Wi-Fi) ] --GPIO25 (TX) ---> Mega pin 0 (RX0) --> 7 pixel strips (unchanged)
                               --GND ------------> Mega GND
 ```
 
@@ -32,7 +32,7 @@ The design is Material 3 Expressive (blue-teal tonal palette, shape morphing, sp
 
 ## Parts
 - ESP32 dev board (any with a USB port; update `board =` in `firmware/platformio.ini` to match)
-- DS3231 RTC module (I2C: SDA GPIO21, SCL GPIO22 on a standard ESP32; 3.3 V)
+- A Wi-Fi network the ESP32 can join (2.4 GHz). Set it in `firmware/src/secrets.h` (copy `secrets.example.h`). No clock module needed.
 - 3 jumper wires to the Mega (TX, GND; the third is spare)
 - Optional later: wall buttons and status LEDs
 
@@ -43,8 +43,6 @@ Wiring tables: [docs/wiring.md](docs/wiring.md)
 |--------------|--------------------|
 | GPIO25        | Mega pin 0 (RX0)   |
 | GND          | Mega GND           |
-| GPIO21 / 22  | DS3231 SDA / SCL   |
-| 3V3 / GND    | DS3231 VCC / GND   |
 
 Notes:
 - The Mega's pin 0 is shared with its USB port. Unplug the Mega's USB from any computer while the ESP32 is wired to it.
@@ -54,7 +52,7 @@ Notes:
 - 3.3 V from the ESP32 is read as HIGH by the Mega. No level shifter is needed in this direction.
 
 ## What the device does
-- Reads the time from the DS3231 at boot. Keeps following the schedule with no computer and no network.
+- Gets the time from the internet (NTP) over Wi-Fi. Until it has the time, the schedule stays idle; opening the web page also sets it.
 - Picks the day type from a weekly pattern (for example Mon/Fri = "MonFri"), or from a manual override.
 - Sends the same one-letter commands the Pi did (`w e r t u ...`). Normal mode: purple for the first and last 10 minutes of class, yellow at 5 minutes left, red at 2 minutes left, rainbow when no class is in session.
 - Daylight saving time is handled on the device (default Alaska rule, editable).
@@ -83,7 +81,7 @@ If **Connect** does nothing, the school may have disabled Web Serial in Chrome. 
 5. **Map each light to an output.** Pick the Arduino output (strip connector, by data pin), the first pixel, and how many pixels the light uses. Pins 26/27, 32/33, 38/39, 44/45 and 50/51 are filled in from the recovered Mega program (`recovered/FINDINGS.md`); they are unconfirmed, so check them against the wiring and edit under **Arduino outputs**.
 6. **Send to controller.** The light positions and mapping are stored with the schedules on the ESP32. The 3D model itself is not.
 
-Per-light control: **Test** turns one light on for two seconds. It only works when **Send per-light commands to the Mega** is on, and the Mega runs a program that understands the per-light line (see `mega/per_light/per_light.ino`, a template). The original Mega program would read those bytes as mode letters, so leave it off until the Mega has been reprogrammed. The ESP32 sends `L<dataPin> <firstPixel> <count> <RRGGBB>\n` at 9600 baud.
+Per-light control: **Test** turns one light on for two seconds. It only works when **Send per-light commands to the Mega** is on, and the Mega runs a program that understands the per-light line (`mega/lathrop_lights/lathrop_lights.ino`). The original Mega program would read those bytes as mode letters, so leave it off until the Mega has been reprogrammed. The ESP32 sends `L<dataPin> <firstPixel> <count> <RRGGBB>\n` at 9600 baud.
 
 The light colors shown in the 3D view follow the current mode. The two-color modes (Normal, No Pass, Purple) show as warm white, because this page avoids pink and purple.
 
@@ -123,7 +121,7 @@ web/test/             simulated ESP32 + headless Chrome test (run.sh), color che
 tools/mac/RoomLive    Mac live view for the cable stream (USB via usbmuxd)
 tools/ios/RoomCapture iPhone capture app (ARKit poses, LiDAR depth if present)
 tools/scan_room.py    video or phone capture -> colored 3D model (Mac: Object Capture via tools/mac/roomscan; else COLMAP)
-mega/per_light/       template for the Mega side of per-light control
+mega/lathrop_lights/  Mega program rebuilt from the original (all modes except the sound-reactive k, l, m) plus per-light control
 firmware/src/         ESP32 firmware (PlatformIO, Arduino framework)
 firmware/test/        schedule-logic unit tests
 firmware/prebuilt/    compiled firmware + flash.sh
@@ -132,7 +130,7 @@ docs/screenshots/     images used above
 ```
 
 ## Status
-Built and tested in simulation only. The video-to-3D step (the COLMAP fallback and the per-light Mega template have not been run. The Mac program `tools/mac/roomscan` (`main.swift`, `select.swift`) compiles and ran end to end on an Apple M5 with synthetic footage only: it has not been tried on a real room video. The iPhone app compiles for the simulator but has never run on a phone (ARKit and LiDAR need a real device), and its pose fit is only checked against synthetic data. The cable stream (phone listener, usbmuxd link, Room Live window) was tested only against `tools/mock_phone.py` replaying a real capture; the usbmuxd connect call has not run against a real phone, and it reports how many frames Object Capture aligned so you can tell a bad capture. The frame picking and PLY writing are tested. The prebuilt firmware in `firmware/prebuilt/` is from before per-light support; rebuild it (`pio run`) to get the `LIGHT` command. Until then the Room tab still works and saves its layout, but **Test** reports that the firmware is too old. The firmware compiles and the schedule logic and web page pass their tests, but nothing has been run on real hardware yet (ESP32 flash, Mega serial link, DS3231).
+Built and tested in simulation only. The video-to-3D step (the COLMAP fallback and the per-light Mega template have not been run. The Mac program `tools/mac/roomscan` (`main.swift`, `select.swift`) compiles and ran end to end on an Apple M5 with synthetic footage only: it has not been tried on a real room video. The iPhone app compiles for the simulator but has never run on a phone (ARKit and LiDAR need a real device), and its pose fit is only checked against synthetic data. The cable stream (phone listener, usbmuxd link, Room Live window) was tested only against `tools/mock_phone.py` replaying a real capture; the usbmuxd connect call has not run against a real phone, and it reports how many frames Object Capture aligned so you can tell a bad capture. The frame picking and PLY writing are tested. The prebuilt firmware in `firmware/prebuilt/` is from before per-light support; rebuild it (`pio run`) to get the `LIGHT` command. Until then the Room tab still works and saves its layout, but **Test** reports that the firmware is too old. The firmware compiles and the schedule logic and web page pass their tests, but the ESP32 has been flashed and answers over USB, but the Mega program is compiled only (never run on the Mega), and the Wi-Fi time sync has not connected yet.
 
 ## License
 MIT

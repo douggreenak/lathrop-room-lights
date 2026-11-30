@@ -8,28 +8,25 @@
 
 Unplug the Mega's USB from any computer while the ESP32 is wired to pin 0, because they share that pin.
 
-## ESP32 to clock
-| ESP32 | DS3231 |
-|-------|--------|
-| GPIO21 | SDA |
-| GPIO22 | SCL |
-| 3V3 | VCC |
-| GND | GND |
+The ESP32 gets the time from Wi-Fi (NTP). No clock module is needed.
 
-## Mega to light strips
-Pins read from the Mega's old program (`recovered/FINDINGS.md`). **Not checked against the real wiring.**
+## Mega to light strips (from the original program's code)
+Adafruit NeoPixel strips, GRB, 800 kHz, one data wire each.
 
-| Mega pins | Goes to |
-|-----------|---------|
-| 26 / 27 | Strip (data pin / clock pin?) |
-| 32 / 33 | Strip (data pin / clock pin?) |
-| 38 / 39 | Strip (data pin / clock pin?) |
-| 44 / 45 | Strip (data pin / clock pin?) |
-| 50 / 51 | Strip (data pin / clock pin?) |
-| 22 | Set HIGH by the old program. Purpose unknown |
+| Strip | Mega data pin | Pixels |
+|-------|---------------|--------|
+| 1 | 2 | 120 |
+| 2 | 4 | 120 |
+| 3 | 6 | 120 |
+| 4 | 8 | 120 |
+| 5 | 9 | 120 |
+| 6 | 11 | 119 |
+| 7 | 13 | 120 |
 
-Unknowns:
-- Which pin of each pair is data and which is clock. `mega/per_light/per_light.ino` assumes the first is data.
-- Whether the strips have a clock wire at all (APA102/DotStar) or only one signal wire (WS2812/NeoPixel).
-- The old program has seven strips but only five pin pairs. How the other two are connected is unknown.
-- How the strips are powered. Check the real wiring before connecting anything new.
+Read from the machine code, not from the physical wiring. Check that pins 2, 4, 6, 8, 9, 11 and 13 really go to the strips. How the strips are powered is not known from the code.
+
+## Other Mega pins the original used
+| Pins | Use |
+|------|-----|
+| 22, 26, 27, 32, 33, 38, 39, 44, 45, 50, 51 | Outputs, written HIGH/LOW around each command. Purpose unknown |
+| A6, A8, A10 (60, 62, 64) | Inputs, read only by the sound modes k, l, m |

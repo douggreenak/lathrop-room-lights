@@ -445,7 +445,7 @@ const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DEFAULT_TZ = TZ[0][1];
 /* ===================== room: data + validation ===================== */
 const UNITS = { ft:{ k:0.3048, l:'ft' }, m:{ k:1, l:'m' } };
-const DEFAULT_OUTPUTS = () => [26, 32, 38, 44, 50].map((p, i) => ({ id:'o' + (i + 1), name:'Strip ' + (i + 1), data:p, clock:p + 1 }));
+const DEFAULT_OUTPUTS = () => [2, 4, 6, 8, 9, 11, 13].map((p, i) => ({ id:'o' + (i + 1), name:'Strip ' + (i + 1), data:p, clock:null }));
 const blankRoom = () => ({ perLight:false, units:'ft', outputs:DEFAULT_OUTPUTS(), lights:[] });
 function normRoom(r) {
   const b = blankRoom(); r = r && typeof r === 'object' ? r : {};

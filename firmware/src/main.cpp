@@ -3,13 +3,14 @@
 #include <Arduino.h>
 #include <LittleFS.h>
 #include <ArduinoJson.h>
-#include <RTClib.h>
+#include <WiFi.h>
 #include <time.h>
 #include <vector>
 #include <map>
 #include <string>
 #include "core.h"
 #include "lights.h"
+#include "secrets.h"   // WIFI_SSID / WIFI_PASS (not in git; copy secrets.example.h)
 
 static const char* CONFIG_PATH = "/config.json";
 static const char* DEFAULT_TZ = "AKST9AKDT,M3.2.0,M11.1.0";  // Alaska; change from the web page
@@ -25,8 +26,6 @@ struct Config {
   std::vector<LightMap> lights;                 // from the "room" part of the config
 } cfg;
 
-RTC_DS3231 rtc;
-bool rtcOk = false;
 bool timeValid = false;
 String dayOverride = "";   // runtime only; "" = follow the weekday
 char lastLetter = 0;
@@ -112,7 +111,9 @@ static void printStatus() {
   d["perLight"] = cfg.perLight;
   d["lights"] = (int)cfg.lights.size();
   d["timeValid"] = timeValid;
-  d["rtc"] = rtcOk;
+  d["wifi"] = WiFi.status() == WL_CONNECTED;
+  d["wifiStatus"] = (int)WiFi.status();   // 3 = connected, 1 = network not found, 4 = wrong password/failed
+  if (WiFi.status() == WL_CONNECTED) d["ip"] = WiFi.localIP().toString();
   d["mode"] = String(cfg.mode);
   d["letter"] = String(lastLetter ? lastLetter : '-');
   if (localNow(t)) {
@@ -161,11 +162,20 @@ static void handleLine(String line) {
     Serial.println("OK");
     return;
   }
+  if (line == "WIFISCAN") {   // list the networks the ESP32 can hear (for troubleshooting)
+    WiFi.disconnect();
+    delay(200);
+    int n = WiFi.scanNetworks();
+    Serial.printf("scan result %d\n", n);
+    for (int i = 0; i < n; i++) Serial.printf("NET %s ch%d rssi%d enc%d\n", WiFi.SSID(i).c_str(), WiFi.channel(i), WiFi.RSSI(i), (int)WiFi.encryptionType(i));
+    WiFi.begin(WIFI_SSID, WIFI_PASS);
+    Serial.println("OK");
+    return;
+  }
   if (line.startsWith("TIME ")) {
     time_t t = (time_t)line.substring(5).toInt();
     if (t < 1700000000) { Serial.println("ERR bad time"); return; }
     setSystemTime(t);
-    if (rtcOk) rtc.adjust(DateTime((uint32_t)t));
     Serial.println("OK");
     return;
   }
@@ -215,10 +225,11 @@ void setup() {
   loadConfig();
   applyTz();
   lightsBegin();
-  Wire.begin();
-  rtcOk = rtc.begin();
-  if (rtcOk && !rtc.lostPower()) setSystemTime(rtc.now().unixtime());
-  // If the RTC lost power, the schedule stays idle until the clock is set from the web page.
+  // The time comes from the network (NTP) over Wi-Fi. Until it arrives the schedule stays idle;
+  // opening the web page also sets it (TIME command).
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
 }
 
 void loop() {
@@ -227,6 +238,19 @@ void loop() {
     char ch = Serial.read();
     if (ch == '\n') { handleLine(buf); buf = ""; }
     else if (buf.length() < 16384) buf += ch;
+  }
+
+  // Start (or keep) NTP once Wi-Fi is up; the SNTP client then re-syncs by itself every hour.
+  static uint32_t lastNet = 0;
+  static bool ntpStarted = false;
+  if (millis() - lastNet >= 2000) {
+    lastNet = millis();
+    if (WiFi.status() == WL_CONNECTED) {
+      if (!ntpStarted) { configTzTime(cfg.tz.c_str(), "pool.ntp.org", "time.google.com", "time.nist.gov"); ntpStarted = true; }
+      if (time(nullptr) > 1700000000) timeValid = true;
+    } else if (millis() > 20000 && (millis() / 2000) % 15 == 0) {
+      WiFi.reconnect();   // belt and braces: retry every ~30 s while offline
+    }
   }
 
   static uint32_t lastTick = 0;
