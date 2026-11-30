@@ -5,7 +5,7 @@ Replaces the Raspberry Pi with an ESP32 that runs the bell schedule on its own. 
 ```
  Computer (Chrome, only when changing things)
         | USB
-     [ ESP32 + DS3231 clock ] --GPIO17 (TX) ---> Mega pin 0 (RX0) --> 7 pixel strips (unchanged)
+     [ ESP32 + DS3231 clock ] --GPIO25 (TX) ---> Mega pin 0 (RX0) --> 7 pixel strips (unchanged)
                               --GND ------------> Mega GND
 ```
 
@@ -37,9 +37,11 @@ The design is Material 3 Expressive (blue-teal tonal palette, shape morphing, sp
 - Optional later: wall buttons and status LEDs
 
 ## Wiring
+Full diagram: [docs/wiring.md](docs/wiring.md)
+
 | ESP32        | Goes to            |
 |--------------|--------------------|
-| GPIO17 (TX2) | Mega pin 0 (RX0)   |
+| GPIO25        | Mega pin 0 (RX0)   |
 | GND          | Mega GND           |
 | GPIO21 / 22  | DS3231 SDA / SCL   |
 | 3V3 / GND    | DS3231 VCC / GND   |

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 700" font-family="Helvetica,Arial,sans-serif" font-size="13">
+<rect width="980" height="700" fill="#fff"/>
+<text x="480" y="28" text-anchor="middle" font-size="18" font-weight="bold">Lathrop Room Lights wiring: ESP32 to Mega to light strips</text>
+<rect x="30" y="80" width="190" height="230" rx="8" fill="#e8f1ff" stroke="#2b5fb3" stroke-width="2"/>
+<text x="125" y="104" text-anchor="middle" font-weight="bold" font-size="15">ESP32</text>
+<text x="125" y="122" text-anchor="middle" fill="#555">(USB for power + setup)</text>
+<circle cx="220" cy="160" r="5" fill="#2b5fb3"/><text x="212" y="164" text-anchor="end">GPIO25 (TX)</text>
+<circle cx="220" cy="200" r="5" fill="#2b5fb3"/><text x="212" y="204" text-anchor="end">GND</text>
+<circle cx="220" cy="240" r="5" fill="#2b5fb3"/><text x="212" y="244" text-anchor="end">GPIO21 (SDA)</text>
+<circle cx="220" cy="270" r="5" fill="#2b5fb3"/><text x="212" y="274" text-anchor="end">GPIO22 (SCL)</text>
+<rect x="30" y="360" width="190" height="90" rx="8" fill="#f3f3f3" stroke="#777" stroke-width="2"/>
+<text x="125" y="386" text-anchor="middle" font-weight="bold">DS3231 clock</text>
+<text x="125" y="408" text-anchor="middle" fill="#555">SDA, SCL, 3V3, GND</text>
+<text x="125" y="428" text-anchor="middle" fill="#555">(3V3 and GND from the ESP32)</text>
+<path d="M220 240 H250 V375 H220" fill="none" stroke="#2b5fb3" stroke-width="2" stroke-dasharray="5 3"/>
+<path d="M220 270 H262 V395 H220" fill="none" stroke="#2b5fb3" stroke-width="2" stroke-dasharray="5 3"/>
+<rect x="380" y="80" width="190" height="470" rx="8" fill="#e9f7ec" stroke="#2f8a43" stroke-width="2"/>
+<text x="475" y="104" text-anchor="middle" font-weight="bold" font-size="15">Arduino Mega 2560</text>
+<text x="475" y="122" text-anchor="middle" fill="#555">(unplug its USB while wired)</text>
+<circle cx="380" cy="160" r="5" fill="#2f8a43"/><text x="392" y="164">Pin 0 (RX0)</text>
+<circle cx="380" cy="200" r="5" fill="#2f8a43"/><text x="392" y="204">GND</text>
+<path d="M220 160 H380" stroke="#c0392b" stroke-width="3" fill="none"/>
+<text x="300" y="150" text-anchor="middle" fill="#c0392b" font-weight="bold">serial, 9600 baud</text>
+<path d="M220 200 H380" stroke="#111" stroke-width="3" fill="none"/>
+<text x="300" y="192" text-anchor="middle">shared GND</text>
+<circle cx="570" cy="160" r="5" fill="#2f8a43"/><text x="560" y="164" text-anchor="end">Pin 26 DATA</text>
+<circle cx="570" cy="184" r="5" fill="#2f8a43"/><text x="560" y="188" text-anchor="end">Pin 27 CLOCK</text>
+<path d="M570 160 H700" stroke="#e69f00" stroke-width="3" fill="none"/>
+<path d="M570 184 H700" stroke="#0072b2" stroke-width="3" fill="none"/>
+<rect x="700" y="142" width="230" height="64" rx="6" fill="#fff7e0" stroke="#b8860b" stroke-width="2"/>
+<text x="815" y="164" text-anchor="middle" font-weight="bold">Light strip on pins 26/27</text>
+<text x="815" y="184" text-anchor="middle" fill="#555">DI/DATA, CI/CLOCK, +5V, GND</text>
+<circle cx="570" cy="245" r="5" fill="#2f8a43"/><text x="560" y="249" text-anchor="end">Pin 32 DATA</text>
+<circle cx="570" cy="269" r="5" fill="#2f8a43"/><text x="560" y="273" text-anchor="end">Pin 33 CLOCK</text>
+<path d="M570 245 H700" stroke="#e69f00" stroke-width="3" fill="none"/>
+<path d="M570 269 H700" stroke="#0072b2" stroke-width="3" fill="none"/>
+<rect x="700" y="227" width="230" height="64" rx="6" fill="#fff7e0" stroke="#b8860b" stroke-width="2"/>
+<text x="815" y="249" text-anchor="middle" font-weight="bold">Light strip on pins 32/33</text>
+<text x="815" y="269" text-anchor="middle" fill="#555">DI/DATA, CI/CLOCK, +5V, GND</text>
+<circle cx="570" cy="330" r="5" fill="#2f8a43"/><text x="560" y="334" text-anchor="end">Pin 38 DATA</text>
+<circle cx="570" cy="354" r="5" fill="#2f8a43"/><text x="560" y="358" text-anchor="end">Pin 39 CLOCK</text>
+<path d="M570 330 H700" stroke="#e69f00" stroke-width="3" fill="none"/>
+<path d="M570 354 H700" stroke="#0072b2" stroke-width="3" fill="none"/>
+<rect x="700" y="312" width="230" height="64" rx="6" fill="#fff7e0" stroke="#b8860b" stroke-width="2"/>
+<text x="815" y="334" text-anchor="middle" font-weight="bold">Light strip on pins 38/39</text>
+<text x="815" y="354" text-anchor="middle" fill="#555">DI/DATA, CI/CLOCK, +5V, GND</text>
+<circle cx="570" cy="415" r="5" fill="#2f8a43"/><text x="560" y="419" text-anchor="end">Pin 44 DATA</text>
+<circle cx="570" cy="439" r="5" fill="#2f8a43"/><text x="560" y="443" text-anchor="end">Pin 45 CLOCK</text>
+<path d="M570 415 H700" stroke="#e69f00" stroke-width="3" fill="none"/>
+<path d="M570 439 H700" stroke="#0072b2" stroke-width="3" fill="none"/>
+<rect x="700" y="397" width="230" height="64" rx="6" fill="#fff7e0" stroke="#b8860b" stroke-width="2"/>
+<text x="815" y="419" text-anchor="middle" font-weight="bold">Light strip on pins 44/45</text>
+<text x="815" y="439" text-anchor="middle" fill="#555">DI/DATA, CI/CLOCK, +5V, GND</text>
+<circle cx="570" cy="500" r="5" fill="#2f8a43"/><text x="560" y="504" text-anchor="end">Pin 50 DATA</text>
+<circle cx="570" cy="524" r="5" fill="#2f8a43"/><text x="560" y="528" text-anchor="end">Pin 51 CLOCK</text>
+<path d="M570 500 H700" stroke="#e69f00" stroke-width="3" fill="none"/>
+<path d="M570 524 H700" stroke="#0072b2" stroke-width="3" fill="none"/>
+<rect x="700" y="482" width="230" height="64" rx="6" fill="#fff7e0" stroke="#b8860b" stroke-width="2"/>
+<text x="815" y="504" text-anchor="middle" font-weight="bold">Light strip on pins 50/51</text>
+<text x="815" y="524" text-anchor="middle" fill="#555">DI/DATA, CI/CLOCK, +5V, GND</text>
+<rect x="380" y="575" width="190" height="50" rx="8" fill="#fdeaea" stroke="#c0392b" stroke-width="2"/>
+<text x="475" y="597" text-anchor="middle" font-weight="bold">5 V power supply</text>
+<text x="475" y="615" text-anchor="middle" fill="#555">sized for all the strips</text>
+<path d="M570 600 H955 V160" fill="none" stroke="#c0392b" stroke-width="3"/><path d="M930 170 H955" stroke="#c0392b" stroke-width="3"/><path d="M930 255 H955" stroke="#c0392b" stroke-width="3"/><path d="M930 340 H955" stroke="#c0392b" stroke-width="3"/><path d="M930 425 H955" stroke="#c0392b" stroke-width="3"/><path d="M930 510 H955" stroke="#c0392b" stroke-width="3"/>
+<text x="600" y="590" fill="#c0392b" font-weight="bold">+5 V to every strip (not through the Mega)</text>
+<path d="M380 600 H350 V200 H380" fill="none" stroke="#111" stroke-width="3" stroke-dasharray="6 3"/>
+<text x="30" y="660" fill="#111" font-weight="bold">Supply GND joins the Mega GND and every strip GND</text>
+<text x="30" y="682" fill="#555">Add a 1000 uF capacitor across the supply, and 300-500 ohm resistors in each data and clock line.</text>
+</svg>
