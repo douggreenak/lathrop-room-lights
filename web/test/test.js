@@ -87,14 +87,14 @@
     $('upload').click(); await sleep(600);
     const dl = window.__dev.cfg.room;
     ok('mapping reached the device', /saved/.test($('msgText').textContent) && dl.lights.length === 3 && dl.lights[0].out === 'o1' && dl.lights[1].start === 4 && dl.lights[1].name === 'Front left' && dl.lights[2].out === 'o2');
-    ok('device got output pins', dl.outputs.find(o => o.id === 'o1').data === 26 && dl.perLight === false);
+    ok('device got output pins', dl.outputs.find(o => o.id === 'o1').data === 2 && dl.perLight === false);
     rowOf(0).querySelector('.ltest').click(); await sleep(500);
     ok('test says per-light is off', /Per-light output is off/.test($('msgText').textContent) && !window.__dev.lightCmds.length);
     $('perLight').checked = true; $('perLight').dispatchEvent(new Event('change')); $('upload').click(); await sleep(500);
     rowOf(1).querySelector('.ltest').click(); await sleep(500);
-    ok('test sends the mapped pin + pixels', window.__dev.lightCmds[0] === 'L26 4 1 FFFFFF');
+    ok('test sends the mapped pin + pixels', window.__dev.lightCmds[0] === 'L2 4 1 FFFFFF');
     await sleep(2300);
-    ok('test turns the light back off', window.__dev.lightCmds[1] === 'L26 4 1 000000');
+    ok('test turns the light back off', window.__dev.lightCmds[1] === 'L2 4 1 000000');
     // add/remove outputs
     $('addOut').click(); const lastOut = cfg.room.outputs[cfg.room.outputs.length - 1];
     ok('new output has no pin and blocks sending', roomErrors().outs[lastOut.id] && !!lastOut);
