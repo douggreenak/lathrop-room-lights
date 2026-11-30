@@ -37,7 +37,7 @@ The design is Material 3 Expressive (blue-teal tonal palette, shape morphing, sp
 - Optional later: wall buttons and status LEDs
 
 ## Wiring
-Full diagram: [docs/wiring.md](docs/wiring.md)
+Wiring tables: [docs/wiring.md](docs/wiring.md)
 
 | ESP32        | Goes to            |
 |--------------|--------------------|
