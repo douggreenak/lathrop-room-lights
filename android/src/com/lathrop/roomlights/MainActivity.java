@@ -1,6 +1,15 @@
 package com.lathrop.roomlights;
 
 import android.app.Activity;
+import android.app.admin.DevicePolicyManager;
+import android.content.ComponentName;
+import android.net.wifi.WifiConfiguration;
+import android.net.wifi.WifiManager;
+import android.net.wifi.WifiNetworkSuggestion;
+import android.provider.Settings;
+import android.view.MotionEvent;
+import android.widget.Toast;
+import java.util.Collections;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
@@ -42,7 +51,7 @@ import java.io.IOException;
 
 /** Full-screen shell around the controller's web page: no status bar, no navigation bar. */
 public class MainActivity extends Activity {
-    static final String URL = "http://192.168.4.1/";
+    static final String URL = "http://192.168.4.1/", SSID = "LathropLights";
     static final int PICK_FILE = 1, SAVE_FILE = 2;
     byte[] pendingSave;
 
@@ -99,6 +108,7 @@ public class MainActivity extends Activity {
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build();
         cm.requestNetwork(req, netCb);
+        joinWifi();
         showLoading();
         web.loadUrl(URL);
     }
@@ -228,6 +238,64 @@ public class MainActivity extends Activity {
         web.loadUrl(URL);
     }
 
+    /** Saves the controller's Wi-Fi so the phone joins it by itself (no password: the controller's network is open). */
+    @SuppressWarnings("deprecation")
+    void joinWifi() {
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            if (!wm.isWifiEnabled()) wm.setWifiEnabled(true);   // only effective on Android 9 and older or as device owner
+            if (Build.VERSION.SDK_INT >= 29) {
+                wm.addNetworkSuggestions(Collections.singletonList(new WifiNetworkSuggestion.Builder().setSsid(SSID).build()));
+            } else {
+                WifiConfiguration c = new WifiConfiguration();
+                c.SSID = "\"" + SSID + "\"";
+                c.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE);
+                int id = wm.addNetwork(c);
+                if (id >= 0) wm.enableNetwork(id, true);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    // ---- kiosk mode: only when the app is the device owner (see kiosk-setup.sh) ----
+    DevicePolicyManager dpm() { return (DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE); }
+    ComponentName admin() { return new ComponentName(this, AdminReceiver.class); }
+
+    void enterKiosk() {
+        DevicePolicyManager d = dpm();
+        if (!d.isDeviceOwnerApp(getPackageName())) return;
+        try {
+            // The file picker/saver must be allowed inside the lock, or "Save" in the page would be blocked.
+            d.setLockTaskPackages(admin(), new String[]{ getPackageName(), "com.android.documentsui", "com.google.android.documentsui" });
+            if (Build.VERSION.SDK_INT >= 28) { d.setKeyguardDisabled(admin(), true); d.setLockTaskFeatures(admin(), 0); }
+            d.setGlobalSetting(admin(), Settings.Global.STAY_ON_WHILE_PLUGGED_IN, "7");   // screen never sleeps on a charger
+            d.setStatusBarDisabled(admin(), true);
+            startLockTask();
+        } catch (Exception ignored) {}
+    }
+
+    // Hidden way out of kiosk mode: tap the top-left corner 7 times within 5 seconds.
+    int cornerTaps = 0; long cornerFirst = 0;
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN && e.getX() < dp(90) && e.getY() < dp(90)) {
+            long now = System.currentTimeMillis();
+            if (now - cornerFirst > 5000) { cornerFirst = now; cornerTaps = 0; }
+            if (++cornerTaps >= 7) { cornerTaps = 0; exitKiosk(); }
+        }
+        return super.dispatchTouchEvent(e);
+    }
+
+    void exitKiosk() {
+        try {
+            DevicePolicyManager d = dpm();
+            if (!d.isDeviceOwnerApp(getPackageName())) return;
+            stopLockTask();
+            d.setStatusBarDisabled(admin(), false);
+            if (Build.VERSION.SDK_INT >= 28) d.setKeyguardDisabled(admin(), false);
+            d.clearDeviceOwnerApp(getPackageName());
+            Toast.makeText(this, "Kiosk mode off", Toast.LENGTH_LONG).show();
+        } catch (Exception ignored) {}
+    }
+
     @SuppressWarnings("deprecation")
     void immersive() {
         if (Build.VERSION.SDK_INT >= 30) {
@@ -246,7 +314,7 @@ public class MainActivity extends Activity {
         if (hasFocus) immersive();
     }
 
-    @Override protected void onResume() { super.onResume(); web.onResume(); immersive(); if (state == ERROR) reload(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); immersive(); enterKiosk(); if (state == ERROR) reload(); }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { ui.removeCallbacksAndMessages(null); try { cm.unregisterNetworkCallback(netCb); } catch (Exception ignored) {} web.destroy(); super.onDestroy(); }
 
