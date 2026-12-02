@@ -7,3 +7,6 @@ tools/ios/RoomCapture/Sources/Info.plist
 tools/mac/RoomLive/RoomLive.xcodeproj/
 tools/mac/RoomLive/Sources/Info.plist
 firmware/src/secrets.h
+firmware/src/web_page.h
+android/build/
+android/debug.keystore

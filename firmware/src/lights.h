@@ -18,13 +18,15 @@ inline void lightsBegin() { Serial2.begin(9600, SERIAL_8N1, MEGA_RX_PIN, MEGA_TX
 inline void lightsShow(char letter) {
   static char last = 0;
   static uint32_t lastSend = 0;
-  if (letter != last || millis() - lastSend >= MEGA_REFRESH_MS) {
+  // Rainbow modes restart their animation when the letter is received again, so never refresh those.
+  bool animated = (letter == 'u' || letter == 'y');
+  if (letter != last || (!animated && millis() - lastSend >= MEGA_REFRESH_MS)) {
     Serial2.write((uint8_t)letter);
     last = letter;
     lastSend = millis();
   }
 }
 
-// Per-light frame for the per-light Mega sketch (see mega/per_light). Never sent unless the web page
+// Per-light frame for the per-light Mega sketch (mega/lathrop_lights). Never sent unless the web page
 // turned per-light output on, because the original Mega program would read these bytes as mode letters.
 inline void lightsSendFrame(const char* frame, int len) { Serial2.write((const uint8_t*)frame, len); }

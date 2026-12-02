@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00668B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Room Lights">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="color-scheme" content="light dark">
 <title>Lathrop Room Lights</title>
 <style>
@@ -43,6 +51,7 @@ h1,h2,h3,p { margin:0; }
 button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; }
 button:disabled { cursor:not-allowed; }
 :focus-visible { outline:3px solid var(--primary); outline-offset:2px; }
+[hidden] { display:none !important; }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 svg.i { width:24px; height:24px; fill:currentColor; flex:none; }
 
@@ -152,6 +161,7 @@ main { max-width:1040px; margin:0 auto; padding:8px 24px; display:grid; grid-tem
 .field input:focus, .field select:focus { outline:2px solid var(--primary); outline-offset:-2px; border-color:var(--primary); border-radius:var(--r-md); }
 .field label { position:absolute; left:16px; top:8px; font-size:12px; font-weight:500; color:var(--on-surface-variant); pointer-events:none; }
 .field input:focus + label, .field select:focus + label { color:var(--primary); }
+.field input:disabled { opacity:.5; cursor:not-allowed; }
 .field.bad input { border-color:var(--error); outline-color:var(--error); }
 .field.bad label { color:var(--error); }
 
@@ -179,13 +189,6 @@ main { max-width:1040px; margin:0 auto; padding:8px 24px; display:grid; grid-tem
 .savebar .btn.text { color:var(--primary-container); }
 
 /* ===== snackbar & dialog ===== */
-#msg { position:fixed; left:50%; bottom:24px; transform:translate(-50%,200%); z-index:50; min-width:min(344px,calc(100% - 32px)); max-width:calc(100% - 32px); display:flex; align-items:center; gap:16px; padding:14px 16px 14px 20px;
-  border-radius:var(--r-md); background:var(--on-surface); color:var(--surface); box-shadow:var(--shadow); transition:transform .5s var(--spring); }
-#msg.show { transform:translate(-50%,0); }
-#msg.bad { background:var(--error); color:var(--on-error); }
-#msg.ok svg { color:#7FDB9A; }
-#msg span { flex:1; }
-#msg button { color:inherit; }
 dialog { border:0; border-radius:var(--r-2xl); padding:28px; background:var(--sc-high); color:var(--on-surface); width:min(420px,calc(100% - 32px)); box-shadow:var(--shadow); }
 dialog::backdrop { background:rgba(0,0,0,.4); backdrop-filter:blur(2px); }
 dialog[open] { animation:pop .45s var(--spring); }
@@ -235,6 +238,59 @@ pre { margin:0 0 16px; padding:12px 16px; border-radius:var(--r-sm); background:
   .lrow { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; } .lrow .lacts { grid-column:1/-1; margin-top:0; justify-content:flex-end; }
   .orow { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px; gap:8px; } .orow .f-name { grid-column:1/3; } .orow .iconbtn { grid-column:3; grid-row:1; }
 }
+/* ===== dense layout ===== */
+.bar { padding:8px 16px; gap:10px; } .brand h1 { font-size:20px; } .brand p { display:none; }
+.bar .btn.lg { height:40px; padding:0 18px; font-size:14px; } .conn { padding:5px 12px; font-size:13px; }
+.tabs { margin:0 16px 4px; padding:3px; } .tab { height:36px; padding:0 16px; font-size:14px; }
+main { padding:4px 16px; gap:12px; } .view { gap:12px; }
+.hero { padding:14px 20px 12px; gap:8px; } .hero-main { gap:16px; } .count #sLeft { font-size:clamp(48px,11vw,80px); } .count small { font-size:13px; margin-top:2px; }
+.hero-text h2 { font-size:clamp(22px,4vw,30px); } .hero-text p { margin-top:0; } .eyebrow { font-size:11px; } .wave { height:20px; } .chip { height:28px; font-size:13px; padding:0 10px; }
+.card { padding:14px 16px; gap:10px; border-radius:var(--r-lg); } .sec-head h2 { font-size:18px; } .sec-head p { font-size:13px; margin-top:0; }
+.banner { padding:10px 14px; gap:10px; } .btn { height:40px; padding:0 18px; font-size:14px; } .btn.lg { height:44px; }
+.group-label { font-size:11px; margin:2px 0 -2px; }
+.tiles { gap:8px; }
+.tile { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:10px; row-gap:0; align-items:center; padding:8px 12px; min-height:52px; border-radius:var(--r-md); }
+.tile .sw { grid-row:1 / span 2; width:28px; height:28px; } .tile .nm { font-size:15px; } .tile .sub { margin-top:0; font-size:12px; grid-column:2; }
+.tile[aria-pressed=true]::after { top:6px; right:8px; width:20px; height:20px; }
+.fchips { gap:6px; } .fchip { height:34px; padding:0 14px; font-size:14px; }
+.field input, .field select { height:48px; padding:18px 12px 2px; } .field label { left:12px; top:5px; font-size:11px; }
+.week { gap:6px; } .dcell { padding:6px; gap:4px; } .dcell select { height:34px; }
+.prow, .lrow, .orow { padding:8px; gap:8px; } .iconbtn { width:36px; height:36px; }
+details { padding:4px 16px; } summary { padding:8px 0; } pre { margin:0 0 10px; }
+.savebar { bottom:12px; padding:6px 6px 6px 16px; gap:10px; }
+body { padding-bottom:84px; }
+
+/* align the header and tabs with the centered content column on wide screens */
+.bar { padding-left:max(16px,calc((100% - 1040px)/2 + 16px)); padding-right:max(16px,calc((100% - 1040px)/2 + 16px)); }
+.tabs { margin-left:max(16px,calc((100% - 1040px)/2 + 16px)); }
+.tile { align-content:center; }
+
+/* ===== phone / installed-app layout ===== */
+html { -webkit-text-size-adjust:100%; }
+body { -webkit-tap-highlight-color:transparent; overscroll-behavior-y:none; }
+button, .tile, .fchip, .tab, summary, label.switch { touch-action:manipulation; }
+@media (max-width:720px) {
+  body { padding-bottom:calc(120px + env(safe-area-inset-bottom)); }
+  .bar { padding-top:calc(12px + env(safe-area-inset-top)); padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); }
+  main { padding-left:max(12px,env(safe-area-inset-left)); padding-right:max(12px,env(safe-area-inset-right)); gap:10px; } .view { gap:10px; }
+  /* tabs become a bottom navigation bar, within thumb reach */
+  .tabs { position:fixed; left:0; right:0; bottom:0; z-index:25; margin:0; width:auto; max-width:none; border-radius:24px 24px 0 0; gap:6px;
+    padding:4px max(8px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); background:color-mix(in srgb,var(--sc-high) 94%,transparent); backdrop-filter:blur(14px); box-shadow:0 -1px 0 color-mix(in srgb,var(--on-surface) 10%,transparent); }
+  .tab { flex:1; min-width:0; height:44px; padding:0 4px; font-size:14px; border-radius:16px; }
+  .tab[aria-selected=true] { border-radius:18px; }
+  /* floating bars sit above the bottom navigation */
+  .savebar { left:12px; right:12px; bottom:calc(60px + env(safe-area-inset-bottom)); max-width:none; transform:translateY(300%); justify-content:space-between; }
+  .savebar.show { transform:none; }
+  /* bigger touch targets; 16px inputs stop iOS from zooming in on focus */
+  .btn { min-height:44px; } .iconbtn { width:44px; height:44px; }
+  .field input, .field select, .field input[type=time] { font-size:16px; height:48px; }
+  .switch input { width:26px; height:26px; }
+  .viewer { max-height:60vh; min-height:260px; }
+  .vlegend { display:none; }
+}
+@media (max-width:420px) { .brand h1 { font-size:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } }
+@media (display-mode: standalone) { .bar { background:var(--surface); } }
+@media (max-width:720px) and (orientation:landscape) { body { padding-bottom:calc(90px + env(safe-area-inset-bottom)); } .tab { height:38px; } }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition-duration:.01ms !important; } }
 </style>
 </head>
@@ -255,7 +311,7 @@ pre { margin:0 0 16px; padding:12px 16px; border-radius:var(--r-sm); background:
 
 <main>
   <div class="banner err" id="warn" hidden>
-    <span><b>This browser can’t use USB devices.</b> Open this page in Google Chrome or Microsoft Edge on a computer. If you’re already in Chrome, the school may have turned this feature off.</span>
+    <span><b>This browser can’t use USB devices.</b> Open this page in Google Chrome or Microsoft Edge on a computer, or join the controller’s Wi-Fi and open it from there. If you’re already in Chrome, the school may have turned this feature off.</span>
   </div>
 
   <!-- ========== CONTROL ========== -->
@@ -327,7 +383,7 @@ pre { margin:0 0 16px; padding:12px 16px; border-radius:var(--r-sm); background:
     </div>
 
     <div class="card">
-      <div class="sec-head"><div class="row"><h2>Lights</h2><span class="chip" style="background:var(--secondary-container);color:var(--on-secondary-container)" id="lightCount">0 lights</span></div><p id="lightsNote">Press “Place lights”, then click the model where each light is. Drag a light in the 3D view to move it.</p></div>
+      <div class="sec-head"><div class="row"><h2>Lights</h2><span class="chip" style="background:var(--secondary-container);color:var(--on-secondary-container)" id="lightCount">0 lights</span></div><p id="lightsNote">Press “Place lights”, then tap the model where each light is. Drag a light in the 3D view to move it.</p></div>
       <div id="lightList" style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px"></div>
     </div>
 
@@ -335,7 +391,7 @@ pre { margin:0 0 16px; padding:12px 16px; border-radius:var(--r-sm); background:
       <div class="sec-head"><h2>Arduino outputs</h2><p>The strip connectors on the Mega. “Data” is the pin the strip’s data wire is on. The pins below are from the recovered program and are unconfirmed, so check them against the wiring.</p></div>
       <div id="outList" style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px"></div>
       <div class="row"><button class="btn tonal" id="addOut"><svg class="i" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Add output</button></div>
-      <label class="switch" for="perLight"><input type="checkbox" id="perLight"><span><b>Send per-light commands to the Mega</b><br><span class="hint">Leave off unless the Mega runs the per-light program (<code>mega/per_light</code>). The original Mega program would misread these commands as mode letters.</span></span></label>
+      <label class="switch" for="perLight"><input type="checkbox" id="perLight"><span><b>Send per-light commands to the Mega</b><br><span class="hint">Leave off if the Mega still runs its original program: everything else (modes, schedule) works with it. Turn on only after loading <code>mega/lathrop_lights</code> onto the Mega, because the original would misread these commands as mode letters.</span></span></label>
     </div>
 
     <details><summary>How to make the model from a video</summary>
@@ -343,7 +399,7 @@ pre { margin:0 0 16px; padding:12px 16px; border-radius:var(--r-sm); background:
         <li>Film the room slowly with a phone: walk a loop along the walls, then a second loop closer to the middle, pointing at walls, floor and ceiling. Keep the lights on, avoid fast turns, and let each view overlap the last. One to three minutes is plenty.</li>
         <li>On a computer with <b>ffmpeg</b> and <b>COLMAP</b> installed, run <code>python3 tools/scan_room.py room.mp4 -o scan</code>. It takes frames from the video and builds a colored 3D model, <code>scan/room.ply</code>. This can take from several minutes to a couple of hours.</li>
         <li>Press <b>Open model…</b> and choose <code>room.ply</code>.</li>
-        <li>Press <b>Set floor</b> and click three spots on the floor (spread apart) so the model stands upright. Press <b>Set size</b>, click the two ends of something you can measure (a door, a ceiling-to-floor height), and type the real length.</li>
+        <li>Press <b>Set floor</b> and tap three spots on the floor (spread apart) so the model stands upright. Press <b>Set size</b>, tap the two ends of something you can measure (a door, a ceiling-to-floor height), and type the real length.</li>
       </ol>
     </details>
   </section>
@@ -370,8 +426,8 @@ pre { margin:0 0 16px; padding:12px 16px; border-radius:var(--r-sm); background:
   <!-- ========== SETUP ========== -->
   <section class="view" id="view-setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
     <div class="card">
-      <div class="sec-head"><h2>Clock</h2><p>The controller keeps time on its own battery. Connecting sets it from this computer automatically.</p></div>
-      <div class="row"><button class="btn tonal" id="setClock" disabled>Set clock from this computer</button><span class="hint" id="clockNote"></span></div>
+      <div class="sec-head"><h2>Clock</h2><p>The controller gets the time from the internet when it can, and from this device each time you connect.</p></div>
+      <div class="row"><button class="btn tonal" id="setClock" disabled>Set clock from this device</button><span class="hint" id="clockNote"></span></div>
     </div>
     <div class="card">
       <div class="sec-head"><h2>Time zone</h2><p>Controls daylight saving time. Alaska is the default.</p></div>
@@ -388,6 +444,10 @@ pre { margin:0 0 16px; padding:12px 16px; border-radius:var(--r-sm); background:
         <input type="file" id="fileIn" accept="application/json" hidden>
       </div>
     </div>
+    <div class="card" id="appCard" hidden>
+      <div class="sec-head"><h2>Android app</h2><p>Full-screen version with no status or navigation bar. Download it here, open the file, and allow “install unknown apps” if Android asks.</p></div>
+      <div class="row"><a class="btn tonal" href="/RoomLights.apk" download style="text-decoration:none">Download Room Lights.apk</a></div>
+    </div>
     <details><summary>Device log</summary><pre id="log">(nothing yet)</pre></details>
   </section>
 </main>
@@ -399,7 +459,6 @@ pre { margin:0 0 16px; padding:12px 16px; border-radius:var(--r-sm); background:
   <button class="btn filled" id="upload" disabled>Send to controller</button>
 </div>
 
-<div id="msg" role="status" aria-live="polite"><span id="msgText"></span><button class="btn text" id="msgClose">OK</button></div>
 
 <dialog id="dlgNew"><form method="dialog" id="newForm">
   <h3>New day type</h3><p>Give it a short name, like “Assembly” or “EarlyOut”. Letters and numbers only.</p>
@@ -495,15 +554,19 @@ const toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m
 const hm = m => { const h = Math.floor(m/60), mm = m%60, ap = h<12?'AM':'PM'; return ((h%12)||12) + ':' + String(mm).padStart(2,'0') + ' ' + ap; };
 
 /* ===================== feedback ===================== */
-let snackTimer;
-function say(text, kind, ms) {
-  const m = $('msg'); $('msgText').textContent = text; m.className = 'show ' + (kind || '');
-  clearTimeout(snackTimer); snackTimer = setTimeout(() => m.classList.remove('show'), ms || (kind === 'bad' ? 7000 : 3500));
+/* Save a file: the Android app has no browser download manager, so it gets the bytes through a bridge. */
+function saveBlob(name, blob) {
+  if (window.AndroidApp) { const r = new FileReader(); r.onload = () => window.AndroidApp.save(name, blob.type || 'application/octet-stream', String(r.result).split(',')[1]); r.readAsDataURL(blob); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
 }
-$('msgClose').onclick = () => $('msg').classList.remove('show');
+/* No pop-up toasts: messages go to the log (Setup tab → Log). */
+function say(text, kind) { window.lastSay = { text, kind }; logLine((kind === 'bad' ? '! ' : '') + text); }
 const logLine = t => { const l = $('log'); if (l.textContent === '(nothing yet)') l.textContent = ''; l.textContent = (l.textContent + t + '\n').slice(-6000); l.scrollTop = l.scrollHeight; };
 
-if (!('serial' in navigator)) $('warn').hidden = false;
+/* Served by the ESP32 over Wi-Fi (http://192.168.4.1/)? Then talk to it through a WebSocket instead of USB. */
+const OVER_WIFI = location.protocol === 'http:' && !!location.hostname;
+let sock = null, wantSock = false, sockTimer = null;
+if (!OVER_WIFI && !('serial' in navigator)) $('warn').hidden = false;
 
 /* ===================== tabs ===================== */
 function showTab(t) {
@@ -526,12 +589,31 @@ async function openPort(p) {
   }, 1500);   // some boards reset when the port opens
   return true;
 }
+function openSocket() {
+  clearTimeout(sockTimer); wantSock = true;
+  let s; try { s = new WebSocket('ws://' + location.hostname + ':81/'); } catch { return; }
+  sock = s;
+  s.onopen = async () => {
+    connected = true; setConn(true);
+    try { await request('PING', /^PONG/, 2500); await onConnected(); }
+    catch { say('Connected, but the device did not answer.', 'bad', 9000); }
+  };
+  s.onmessage = e => String(e.data).split('\n').forEach(l => handleLine(l.trim()));
+  s.onclose = () => {
+    if (sock !== s) return;
+    const was = connected; sock = null; connected = false; clearInterval(pollTimer); setConn(false); status = null; renderHero();
+    if (was) say('Lost the connection to the controller. Reconnecting…', 'bad');
+    if (wantSock) sockTimer = setTimeout(openSocket, 2000);
+  };
+}
 async function connect() {
+  if (OVER_WIFI) { openSocket(); return; }
   let p; try { p = await navigator.serial.requestPort(); } catch { return; }   // user closed the chooser
   await openPort(p);
 }
 async function disconnect() {
   connected = false; clearInterval(pollTimer);
+  if (OVER_WIFI) { wantSock = false; clearTimeout(sockTimer); try { sock.close(); } catch {} sock = null; setConn(false); status = null; renderHero(); return; }
   try { writer.releaseLock(); await port.close(); } catch {}
   setConn(false); status = null; renderHero();
 }
@@ -564,7 +646,7 @@ function handleLine(line) {
   else logLine(line);
   pending = pending.filter(p => { if (p.re.test(line)) { clearTimeout(p.t); p.res(line); return false; } return true; });
 }
-const send = text => writer.write(new TextEncoder().encode(text + '\n'));
+const send = async text => { if (OVER_WIFI) { if (!sock || sock.readyState !== 1) throw new Error('not connected'); sock.send(text); } else await writer.write(new TextEncoder().encode(text + '\n')); };
 function request(text, re, ms = 3000) {
   return new Promise(async (res, rej) => {
     const p = { re, res, t:setTimeout(() => { pending = pending.filter(x => x !== p); rej(new Error('timeout')); }, ms) };
@@ -611,7 +693,7 @@ function renderHeroInner() {
   const set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
   if (!connected || !s) {
     set('heroEyebrow', 'Controller'); set('sLeft', '–'); set('sLeftUnit', ''); set('sPeriod', 'Not connected');
-    set('heroSub', 'Plug in the controller with a USB data cable, then press Connect.');
+    set('heroSub', OVER_WIFI ? 'Connecting to the controller over Wi-Fi…' : 'Plug in the controller with a USB data cable, then press Connect.');
     set('sDay', '–'); set('sLetter', '–'); set('sNow', '–'); $('sLetterSw').style.background = 'transparent'; setProgress(null);
     $('clockBanner').hidden = true; return;
   }
@@ -782,8 +864,7 @@ $('upload').onclick = async () => {
 };
 $('download').onclick = () => pullConfig(false);
 $('saveFile').onclick = () => {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(toDevice(), null, 2)], { type:'application/json' }));
-  a.download = 'lathrop-lights-schedule.json'; a.click(); say('Saved to your Downloads folder.', 'ok');
+  saveBlob('lathrop-lights-schedule.json', new Blob([JSON.stringify(toDevice(), null, 2)], { type:'application/json' })); say('Saved to your Downloads folder.', 'ok');
 };
 $('loadFile').onclick = () => $('fileIn').click();
 $('fileIn').onchange = async e => {
@@ -792,7 +873,10 @@ $('fileIn').onchange = async e => {
   catch { say('That file is not a schedule.', 'bad'); }
   e.target.value = '';
 };
-if ('serial' in navigator) {
+if (OVER_WIFI) openSocket();
+if (OVER_WIFI && !window.AndroidApp && /Android/i.test(navigator.userAgent)) $('appCard').hidden = false;   // offer the app from the controller itself
+if ('serviceWorker' in navigator && window.isSecureContext && OVER_WIFI) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if (OVER_WIFI) {} else if ('serial' in navigator) {
   navigator.serial.addEventListener?.('disconnect', () => {});
   navigator.serial.getPorts?.().then(ps => {   // reconnect automatically to a previously approved controller
     const c = ps.filter(p => { try { return VENDORS.includes(p.getInfo().usbVendorId); } catch { return false; } });
@@ -1018,15 +1102,15 @@ function hint(text) { $('vhint').hidden = !text; $('vhintText').textContent = te
 function setMode(m) {
   mode = m; picks = []; $('ov').classList.toggle('place', !!m);
   $('placeBtn').textContent = ''; $('placeBtn').insertAdjacentHTML('beforeend', m === 'place' ? 'Stop placing' : '<svg class="i" viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>Place lights');
-  hint(m === 'place' ? 'Click the model where a light is. Click again for the next one.' : m === 'floor' ? 'Click 3 spots on the floor, spread apart (0 of 3).' : m === 'size' ? 'Click the two ends of something you can measure (0 of 2).' : '');
+  hint(m === 'place' ? 'Tap the model where a light is. Tap again for the next one.' : m === 'floor' ? 'Tap 3 spots on the floor, spread apart (0 of 3).' : m === 'size' ? 'Tap the two ends of something you can measure (0 of 2).' : '');
   $('vhintCancel').textContent = m === 'place' ? 'Done' : 'Cancel';
 }
 function modeClick(sx, sy) {
-  const p = pickPoint(sx, sy); if (!p) return say('No part of the model is there. Click right on the model.', 'bad', 2500);
+  const p = pickPoint(sx, sy); if (!p) return say('No part of the model is there. Tap right on the model.', 'bad', 2500);
   if (mode === 'place') { addLight(p); return; }
   picks.push(p);
-  if (mode === 'floor') { if (picks.length < 3) hint(`Click 3 spots on the floor, spread apart (${picks.length} of 3).`); else { const q = picks.slice(); setMode(null); if (!applyFloor(q)) say('Those three spots are in a line. Pick three that form a triangle.', 'bad'); else { insideView(); say('Floor set. Use “Reset view” to see the whole room again.', 'ok', 4000); } } }
-  if (mode === 'size') { if (picks.length < 2) hint('Click the two ends of something you can measure (1 of 2).'); else { hint('Now type the real length.'); askSize(); } }
+  if (mode === 'floor') { if (picks.length < 3) hint(`Tap 3 spots on the floor, spread apart (${picks.length} of 3).`); else { const q = picks.slice(); setMode(null); if (!applyFloor(q)) say('Those three spots are in a line. Pick three that form a triangle.', 'bad'); else { insideView(); say('Floor set. Use “Reset view” to see the whole room again.', 'ok', 4000); } } }
+  if (mode === 'size') { if (picks.length < 2) hint('Tap the two ends of something you can measure (1 of 2).'); else { hint('Now type the real length.'); askSize(); } }
 }
 function bindViewer() {
   const ov = $('ov');
@@ -1120,7 +1204,7 @@ function bindRoomUI() {
     const n = M.n, hd = new TextEncoder().encode(`ply\nformat binary_little_endian 1.0\nelement vertex ${n}\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n`);
     const out = new Uint8Array(hd.length + n * 15), dv = new DataView(out.buffer); out.set(hd, 0);
     for (let i = 0; i < n; i++) { const o = hd.length + i * 15; dv.setFloat32(o, M.pos[i * 3], true); dv.setFloat32(o + 4, M.pos[i * 3 + 1], true); dv.setFloat32(o + 8, M.pos[i * 3 + 2], true); out[o + 12] = M.col[i * 3]; out[o + 13] = M.col[i * 3 + 1]; out[o + 14] = M.col[i * 3 + 2]; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out], { type:'application/octet-stream' })); a.download = 'lathrop-room-aligned.ply'; a.click(); say('Saved. Open this file on another computer to get the same floor and size.', 'ok', 5000);
+    saveBlob('lathrop-room-aligned.ply', new Blob([out], { type:'application/octet-stream' })); say('Saved. Open it on another device to get the same floor and size.', 'ok');
   };
   $('btnReset').onclick = resetView; $('btnInside').onclick = insideView; $('btnTop').onclick = topView;
   $('btnRemove').onclick = () => { M.pos = M.col = null; M.n = 0; M.name = ''; setMode(null); selLight = null; idb('readwrite', st => st.delete('model')).catch(() => {}); uploadGL(); renderRoomState(); say('Model removed. Your lights are still saved.', 'ok'); };
@@ -1152,7 +1236,7 @@ function renderLights() {
   const R = cfg.room, E = roomErrors();
   $('lightCount').textContent = R.lights.length + (R.lights.length === 1 ? ' light' : ' lights');
   const unm = R.lights.filter(l => !l.out).length;
-  $('lightsNote').textContent = !R.lights.length ? 'Press “Place lights”, then click the model where each light is. Drag a light in the 3D view to move it.'
+  $('lightsNote').textContent = !R.lights.length ? 'Press “Place lights”, then tap the model where each light is. Drag a light in the 3D view to move it.'
     : unm ? `${unm} ${unm === 1 ? 'light is' : 'lights are'} not mapped to an output yet. Pick one for each, then send to the controller.` : 'Every light is mapped to an output. Press “Send to controller” to save the mapping.';
   $('lightList').innerHTML = R.lights.length ? R.lights.map(l => `<div class="lrow ${l.id === selLight ? 'sel' : ''}" data-id="${esc(l.id)}">
     <div class="field ${E.lights[l.id] && !l.name.trim() ? 'bad' : ''}"><input class="in-lname" value="${esc(l.name)}" maxlength="24" id="ln-${esc(l.id)}"><label for="ln-${esc(l.id)}">Name</label></div>
@@ -1164,7 +1248,7 @@ function renderLights() {
       <button class="iconbtn ldel" aria-label="Delete light" title="Delete light"><svg class="i" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></div>
     <div class="lmeta">${lightMeta(l)}</div>
     <div class="err">${esc(E.lights[l.id] || '')}</div><div class="warn">${l.out ? '' : 'Not mapped to an Arduino output yet.'}</div></div>`).join('')
-    : '<div class="empty"><b>No lights yet</b>Open a model, press “Place lights”, and click where each light hangs.</div>';
+    : '<div class="empty"><b>No lights yet</b>Open a model, press “Place lights”, and tap where each light hangs.</div>';
 }
 function refreshLightErrors() {   // updates messages in place so typing never loses focus
   const E = roomErrors();

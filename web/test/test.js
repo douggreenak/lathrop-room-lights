@@ -20,11 +20,11 @@
     fill(0,'P1','08:00','08:50'); fill(1,'P2','08:55','09:45');
     ok('edits show the save bar', $('saveBar').classList.contains('show'));
     $('upload').click(); await sleep(600);
-    ok('valid schedule accepted', /saved/.test($('msgText').textContent) && window.__dev.cfg && window.__dev.cfg.days.MonFri.length===2);
+    ok('valid schedule accepted', /saved/.test((window.lastSay||{}).text) && window.__dev.cfg && window.__dev.cfg.days.MonFri.length===2);
     ok('device got correct data', JSON.stringify(window.__dev.cfg.days.MonFri[1])==='["P2","08:55","09:45"]');
     ok('save bar hides after send', !$('saveBar').classList.contains('show'));
     fill(1,'P2','09:45','08:55'); $('upload').click(); await sleep(400);
-    ok('end-before-start blocked + inline error', $('msg').classList.contains('bad') && /after the start/.test(document.querySelector('.prow .err')?.textContent||'') );
+    ok('end-before-start blocked + inline error', (window.lastSay||{}).kind==='bad' && /after the start/.test(document.querySelector('.prow .err')?.textContent||'') );
     fill(1,'P2','08:30','09:45'); $('upload').click(); await sleep(400);
     ok('overlap blocked', /Overlaps/.test(document.querySelector('.prow[data-i="1"] .err')?.textContent||''));
     fill(1,'P2','08:55','09:45');
@@ -40,7 +40,7 @@
     $('newName').value='Assembly'; $('newOk').click(); await sleep(300);
     ok('new day type created', !!window.__dev && document.querySelector('#dayChips .fchip[data-day="Assembly"]') );
     $('download').click(); await sleep(500);
-    ok('revert reloads device schedule', !document.querySelector('#dayChips .fchip[data-day="Assembly"]') && /loaded/.test($('msgText').textContent));
+    ok('revert reloads device schedule', !document.querySelector('#dayChips .fchip[data-day="Assembly"]') && /loaded/.test((window.lastSay||{}).text));
 
 
     // ===== PLY reader =====
@@ -80,16 +80,16 @@
     setNum(0, '.in-lcount', '4'); setNum(1, '.in-lstart', '2');
     ok('overlapping pixel ranges flagged', /same pixels/.test(rowOf(1).querySelector('.err').textContent));
     $('upload').click(); await sleep(400);
-    ok('send blocked while the mapping overlaps', $('msg').classList.contains('bad') && /Room/.test($('msgText').textContent));
+    ok('send blocked while the mapping overlaps', (window.lastSay||{}).kind==='bad' && /Room/.test((window.lastSay||{}).text));
     setNum(1, '.in-lstart', '4'); setNum(1, '.in-lname', 'Front left');
     ok('overlap clears when fixed', rowOf(1).querySelector('.err').textContent === '');
     $('tab-room').click();
     $('upload').click(); await sleep(600);
     const dl = window.__dev.cfg.room;
-    ok('mapping reached the device', /saved/.test($('msgText').textContent) && dl.lights.length === 3 && dl.lights[0].out === 'o1' && dl.lights[1].start === 4 && dl.lights[1].name === 'Front left' && dl.lights[2].out === 'o2');
+    ok('mapping reached the device', /saved/.test((window.lastSay||{}).text) && dl.lights.length === 3 && dl.lights[0].out === 'o1' && dl.lights[1].start === 4 && dl.lights[1].name === 'Front left' && dl.lights[2].out === 'o2');
     ok('device got output pins', dl.outputs.find(o => o.id === 'o1').data === 2 && dl.perLight === false);
     rowOf(0).querySelector('.ltest').click(); await sleep(500);
-    ok('test says per-light is off', /Per-light output is off/.test($('msgText').textContent) && !window.__dev.lightCmds.length);
+    ok('test says per-light is off', /Per-light output is off/.test((window.lastSay||{}).text) && !window.__dev.lightCmds.length);
     $('perLight').checked = true; $('perLight').dispatchEvent(new Event('change')); $('upload').click(); await sleep(500);
     rowOf(1).querySelector('.ltest').click(); await sleep(500);
     ok('test sends the mapped pin + pixels', window.__dev.lightCmds[0] === 'L2 4 1 FFFFFF');

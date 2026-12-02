@@ -1,9 +1,12 @@
 // Lathrop Room Lights: runs the bell schedule standalone and drives the lights.
-// Configure over USB from the web page (web/index.html) using Chrome's Web Serial.
+// Configure from the web page: over Wi-Fi (phone joins the LathropLights network, opens http://192.168.4.1/)
+// or over USB from a computer using Chrome's Web Serial. Both speak the same line protocol.
 #include <Arduino.h>
 #include <LittleFS.h>
 #include <ArduinoJson.h>
 #include <WiFi.h>
+#include <WebServer.h>
+#include <WebSocketsServer.h>
 #include <time.h>
 #include <vector>
 #include <map>
@@ -11,9 +14,29 @@
 #include "core.h"
 #include "lights.h"
 #include "secrets.h"   // WIFI_SSID / WIFI_PASS (not in git; copy secrets.example.h)
+#include "web_page.h"  // the web page, gzipped (generated from ../web/index.html by embed_web.py)
+
+// The controller makes its own Wi-Fi network so a phone can open the page with no cable.
+// Join it, then browse to http://192.168.4.1/. It has no password. To add one, define AP_PASS (8+ characters) in secrets.h.
+#ifndef AP_SSID
+#define AP_SSID "LathropLights"
+#endif
+#ifndef AP_PASS
+#define AP_PASS nullptr   // open network
+#endif
 
 static const char* CONFIG_PATH = "/config.json";
 static const char* DEFAULT_TZ = "AKST9AKDT,M3.2.0,M11.1.0";  // Alaska; change from the web page
+
+// Where replies go: USB serial, or a buffer that is sent back to the Wi-Fi (WebSocket) client.
+struct BufPrint : Print {
+  String s;
+  size_t write(uint8_t c) override { s += (char)c; return 1; }
+  size_t write(const uint8_t* b, size_t n) override { s.concat((const char*)b, n); return n; }
+};
+static Print* out = &Serial;
+static WebServer http(80);
+static WebSocketsServer ws(81);
 
 struct LightMap { std::string id; int dataPin; int start; int count; };
 
@@ -114,6 +137,7 @@ static void printStatus() {
   d["wifi"] = WiFi.status() == WL_CONNECTED;
   d["wifiStatus"] = (int)WiFi.status();   // 3 = connected, 1 = network not found, 4 = wrong password/failed
   if (WiFi.status() == WL_CONNECTED) d["ip"] = WiFi.localIP().toString();
+  d["ap"] = AP_SSID;
   d["mode"] = String(cfg.mode);
   d["letter"] = String(lastLetter ? lastLetter : '-');
   if (localNow(t)) {
@@ -133,50 +157,50 @@ static void printStatus() {
       }
     }
   }
-  Serial.print("STATUS ");
-  serializeJson(d, Serial);
-  Serial.println();
+  out->print("STATUS ");
+  serializeJson(d, *out);
+  out->println();
 }
 
 static void handleLine(String line) {
   line.trim();
   if (!line.length()) return;
-  if (line == "PING") { Serial.println("PONG"); return; }
+  if (line == "PING") { out->println("PONG"); return; }
   if (line == "STATUS") { printStatus(); return; }
   if (line == "GET") {
     File f = LittleFS.open(CONFIG_PATH, "r");
-    Serial.print("CFG ");
-    if (f) { while (f.available()) Serial.write(f.read()); f.close(); } else Serial.print("{}");
-    Serial.println();
+    out->print("CFG ");
+    if (f) { while (f.available()) out->write(f.read()); f.close(); } else out->print("{}");
+    out->println();
     return;
   }
   if (line.startsWith("SET ")) {
     JsonDocument d;
     String err;
     Config c;
-    if (deserializeJson(d, line.substring(4))) { Serial.println("ERR invalid json"); return; }
-    if (!loadConfigFromJson(d, c, err)) { Serial.println("ERR " + err); return; }
+    if (deserializeJson(d, line.substring(4))) { out->println("ERR invalid json"); return; }
+    if (!loadConfigFromJson(d, c, err)) { out->println("ERR " + err); return; }
     cfg = c;
     saveConfigText(line.substring(4));
     applyTz();
-    Serial.println("OK");
+    out->println("OK");
     return;
   }
   if (line == "WIFISCAN") {   // list the networks the ESP32 can hear (for troubleshooting)
     WiFi.disconnect();
     delay(200);
     int n = WiFi.scanNetworks();
-    Serial.printf("scan result %d\n", n);
-    for (int i = 0; i < n; i++) Serial.printf("NET %s ch%d rssi%d enc%d\n", WiFi.SSID(i).c_str(), WiFi.channel(i), WiFi.RSSI(i), (int)WiFi.encryptionType(i));
+    out->printf("scan result %d\n", n);
+    for (int i = 0; i < n; i++) out->printf("NET %s ch%d rssi%d enc%d\n", WiFi.SSID(i).c_str(), WiFi.channel(i), WiFi.RSSI(i), (int)WiFi.encryptionType(i));
     WiFi.begin(WIFI_SSID, WIFI_PASS);
-    Serial.println("OK");
+    out->println("OK");
     return;
   }
   if (line.startsWith("TIME ")) {
     time_t t = (time_t)line.substring(5).toInt();
-    if (t < 1700000000) { Serial.println("ERR bad time"); return; }
+    if (t < 1700000000) { out->println("ERR bad time"); return; }
     setSystemTime(t);
-    Serial.println("OK");
+    out->println("OK");
     return;
   }
   if (line.startsWith("MODE ") && line.length() >= 6) {
@@ -186,37 +210,37 @@ static void handleLine(String line) {
     JsonDocument d;
     if (f) { deserializeJson(d, f); f.close(); }
     d["mode"] = String(cfg.mode);
-    String out; serializeJson(d, out); saveConfigText(out);
-    Serial.println("OK");
+    String txt; serializeJson(d, txt); saveConfigText(txt);
+    out->println("OK");
     return;
   }
   if (line.startsWith("LIGHT ")) {      // LIGHT <id> <RRGGBB>: set one light (needs per-light output on)
-    if (!cfg.perLight) { Serial.println("ERR per-light output is off"); return; }
+    if (!cfg.perLight) { out->println("ERR per-light output is off"); return; }
     int sp = line.indexOf(' ', 6);
-    if (sp < 0) { Serial.println("ERR usage: LIGHT <id> <RRGGBB>"); return; }
+    if (sp < 0) { out->println("ERR usage: LIGHT <id> <RRGGBB>"); return; }
     String id = line.substring(6, sp);
     String hex = line.substring(sp + 1); hex.trim();
     uint32_t rgb;
-    if (!parseHex6(hex.c_str(), rgb)) { Serial.println("ERR bad color"); return; }
+    if (!parseHex6(hex.c_str(), rgb)) { out->println("ERR bad color"); return; }
     for (const LightMap& l : cfg.lights) {
       if (l.id != id.c_str()) continue;
       char f[48];
       int n = formatMegaFrame(f, sizeof f, l.dataPin, l.start, l.count, rgb);
-      if (!n) { Serial.println("ERR bad pin or pixel range"); return; }
+      if (!n) { out->println("ERR bad pin or pixel range"); return; }
       lightsSendFrame(f, n);
-      Serial.println("OK");
+      out->println("OK");
       return;
     }
-    Serial.println("ERR unknown light (is it mapped to an output and sent to the controller?)");
+    out->println("ERR unknown light (is it mapped to an output and sent to the controller?)");
     return;
   }
   if (line.startsWith("DAY ")) {
     String v = line.substring(4); v.trim();
     dayOverride = (v == "auto") ? "" : v;
-    Serial.println("OK");
+    out->println("OK");
     return;
   }
-  Serial.println("ERR unknown command");
+  out->println("ERR unknown command");
 }
 
 void setup() {
@@ -227,12 +251,40 @@ void setup() {
   lightsBegin();
   // The time comes from the network (NTP) over Wi-Fi. Until it arrives the schedule stays idle;
   // opening the web page also sets it (TIME command).
-  WiFi.mode(WIFI_STA);
+  WiFi.mode(WIFI_AP_STA);       // own network for the phone + (optionally) the school network for NTP
+  WiFi.softAP(AP_SSID, AP_PASS);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
+
+  for (const WebAsset& a : WEB_ASSETS) {   // the page, manifest, service worker and icons (see embed_web.py)
+    const WebAsset* p = &a;
+    http.on(a.url, HTTP_GET, [p]() {
+      if (p->gz) http.sendHeader("Content-Encoding", "gzip");
+      http.sendHeader("Cache-Control", "no-cache");
+      if (strstr(p->type, "android")) http.sendHeader("Content-Disposition", "attachment; filename=\"RoomLights.apk\"");
+      http.send_P(200, p->type, (const char*)p->data, p->len);
+    });
+  }
+  http.onNotFound([]() {   // phones probe for internet; answer with the page instead of an error
+    http.sendHeader("Location", "/");
+    http.send(302, "text/plain", "");
+  });
+  http.begin();
+  ws.begin();
+  ws.onEvent([](uint8_t num, WStype_t type, uint8_t* payload, size_t len) {
+    if (type != WStype_TEXT) return;
+    String line((const char*)payload, len);   // one command per message, same protocol as USB
+    BufPrint reply;
+    out = &reply;
+    handleLine(line);
+    out = &Serial;
+    if (reply.s.length()) ws.sendTXT(num, reply.s);
+  });
 }
 
 void loop() {
+  http.handleClient();
+  ws.loop();
   static String buf;
   while (Serial.available()) {
     char ch = Serial.read();

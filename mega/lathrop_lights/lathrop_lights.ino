@@ -97,23 +97,25 @@ static void streaks(uint32_t c, bool down, uint16_t pause) {
   }
 }
 
+// The rainbow phase is kept between runs: if the same mode is sent again (the ESP32's periodic refresh),
+// the rainbow carries on from where it was instead of restarting at phase 0 (which showed as a color jump).
+static uint16_t cyclePhase = 0, sweepPhase = 0;
+
 static void rainbowCycle() {            // mode u: the whole rainbow spread along the strip, slowly turning
   while (!incoming()) {
-    for (uint16_t j = 0; j < 256 * 5 && !incoming(); j++) {
-      for (uint16_t i = 0; i < N; i++) setAll(i, Wheel(((i * 256 / N) + j) & 255));
-      showAll();
-      delay(20);
-    }
+    for (uint16_t i = 0; i < N; i++) setAll(i, Wheel(((i * 256 / N) + cyclePhase) & 255));
+    showAll();
+    cyclePhase = (cyclePhase + 1) & 255;
+    delay(20);
   }
 }
 
 static void rainbowSweep() {            // mode y: the rainbow shifting along the strip
   while (!incoming()) {
-    for (uint16_t j = 0; j < 256 && !incoming(); j++) {
-      for (uint16_t i = 0; i < N; i++) setAll(i, Wheel((i + j) & 255));
-      showAll();
-      delay(20);
-    }
+    for (uint16_t i = 0; i < N; i++) setAll(i, Wheel((i + sweepPhase) & 255));
+    showAll();
+    sweepPhase = (sweepPhase + 1) & 255;
+    delay(20);
   }
 }
 
