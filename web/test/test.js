@@ -16,6 +16,8 @@
     $('tab-schedule').click();
     ok('schedule tab shown', !$('view-schedule').hidden && $('view-control').hidden);
     document.querySelector('#dayChips .fchip[data-day="MonFri"]').click();
+    ok('default Mon/Fri is the Lathrop bell schedule', cfg.days.MonFri.length===6 && cfg.days.Tuesday.length===5 && cfg.days.Wednesday[0][0]==='Extension');
+    cfg.days.MonFri=[]; renderAll();   // start the edit test from an empty day
     $('addPeriod').click(); $('addPeriod').click();
     fill(0,'P1','08:00','08:50'); fill(1,'P2','08:55','09:45');
     ok('edits show the save bar', $('saveBar').classList.contains('show'));

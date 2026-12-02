@@ -544,7 +544,7 @@ function roomErrors() {   // -> { lights:{id:msg}, outs:{id:msg} }
 }
 
 const blank = () => ({ tz:DEFAULT_TZ, mode:'w', week:['','MonFri','Tuesday','Wednesday','Thursday','MonFri',''],
-                       days:{ MonFri:[], Tuesday:[], Wednesday:[], Thursday:[], Short:[] }, room:blankRoom() });
+                       days:JSON.parse('{"MonFri":[["Period 1","07:30","08:24"],["Period 2","08:31","09:25"],["Period 3","09:32","10:26"],["Period 4","11:04","11:58"],["Period 5","12:05","12:59"],["Period 6","13:06","14:00"]],"Tuesday":[["Extension","07:30","08:05"],["Period 1","08:13","09:26"],["Period 2","09:34","10:47"],["Period 4","11:26","12:39"],["Period 5","12:47","14:00"]],"Wednesday":[["Extension","07:30","08:05"],["Period 2","08:13","09:26"],["Period 3","09:34","10:47"],["Period 5","11:26","12:39"],["Period 6","12:47","14:00"]],"Thursday":[["Extension","07:30","08:05"],["Period 1","08:13","09:26"],["Period 3","09:34","10:47"],["Period 4","11:26","12:39"],["Period 6","12:47","14:00"]],"Short":[]}'), room:blankRoom() });   // Lathrop HS bell schedule (lunch is not a class, so it is left out)
 let cfg = blank(), savedJson = '', curDay = 'MonFri', status = null, tab = 'control';
 let port = null, writer = null, connected = false, pending = [], pollTimer = null, deviceHasSchedule = false;
 

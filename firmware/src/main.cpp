@@ -26,6 +26,9 @@
 #endif
 
 static const char* CONFIG_PATH = "/config.json";
+// Used until a schedule is sent from the web page: the Lathrop HS bell schedule (Mon/Fri share one;
+// lunch is not a class, so it is left out and shows the rainbow like the passing periods).
+static const char* DEFAULT_CONFIG = "{\"week\":[\"\",\"MonFri\",\"Tuesday\",\"Wednesday\",\"Thursday\",\"MonFri\",\"\"],\"days\":{\"MonFri\":[[\"Period 1\",\"07:30\",\"08:24\"],[\"Period 2\",\"08:31\",\"09:25\"],[\"Period 3\",\"09:32\",\"10:26\"],[\"Period 4\",\"11:04\",\"11:58\"],[\"Period 5\",\"12:05\",\"12:59\"],[\"Period 6\",\"13:06\",\"14:00\"]],\"Tuesday\":[[\"Extension\",\"07:30\",\"08:05\"],[\"Period 1\",\"08:13\",\"09:26\"],[\"Period 2\",\"09:34\",\"10:47\"],[\"Period 4\",\"11:26\",\"12:39\"],[\"Period 5\",\"12:47\",\"14:00\"]],\"Wednesday\":[[\"Extension\",\"07:30\",\"08:05\"],[\"Period 2\",\"08:13\",\"09:26\"],[\"Period 3\",\"09:34\",\"10:47\"],[\"Period 5\",\"11:26\",\"12:39\"],[\"Period 6\",\"12:47\",\"14:00\"]],\"Thursday\":[[\"Extension\",\"07:30\",\"08:05\"],[\"Period 1\",\"08:13\",\"09:26\"],[\"Period 3\",\"09:34\",\"10:47\"],[\"Period 4\",\"11:26\",\"12:39\"],[\"Period 6\",\"12:47\",\"14:00\"]],\"Short\":[]}}";
 static const char* DEFAULT_TZ = "AKST9AKDT,M3.2.0,M11.1.0";  // Alaska; change from the web page
 
 // Where replies go: USB serial, or a buffer that is sent back to the Wi-Fi (WebSocket) client.
@@ -101,9 +104,12 @@ static void saveConfigText(const String& text) {
 
 static void loadConfig() {
   File f = LittleFS.open(CONFIG_PATH, "r");
-  if (!f) return;
   JsonDocument d;
   String err;
+  if (!f) {   // nothing saved yet: use the built-in schedule (not written to flash until the user saves)
+    if (!deserializeJson(d, DEFAULT_CONFIG)) loadConfigFromJson(d, cfg, err);
+    return;
+  }
   if (!deserializeJson(d, f)) loadConfigFromJson(d, cfg, err);
   f.close();
 }
