@@ -28,13 +28,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Also the phone's home app: it opens at boot and the Home button returns to it. -->
+        </activity>
+        <!-- The phone's home app: opens at boot, Home returns to it. Switched off by "Return to normal launcher". -->
+        <activity-alias android:name=".HomeAlias" android:targetActivity=".MainActivity" android:exported="true" android:label="Room Lights">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-        </activity>
+        </activity-alias>
         <receiver android:name=".AdminReceiver" android:exported="true"
             android:permission="android.permission.BIND_DEVICE_ADMIN">
             <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />

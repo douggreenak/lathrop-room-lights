@@ -1,6 +1,8 @@
 package com.lathrop.roomlights;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.pm.PackageManager;
 import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.net.wifi.WifiConfiguration;
@@ -180,6 +182,15 @@ public class MainActivity extends Activity {
         return l;
     }
 
+    Button homeButton() {
+        Button b = new Button(this);
+        b.setText("Return to normal launcher");
+        b.setAllCaps(false);
+        b.setOnClickListener(v -> exitKiosk());
+        return b;
+    }
+    LinearLayout.LayoutParams homeLp() { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2); p.topMargin = dp(28); return p; }
+
     void buildOverlays() {
         LinearLayout ld = overlay();
         ProgressBar pb = new ProgressBar(this);   // indeterminate spinning wheel
@@ -188,6 +199,7 @@ public class MainActivity extends Activity {
         TextView lt = label("Connecting to the controller…", 18, "#e0e3e7");
         lt.setPadding(0, dp(20), 0, 0);
         ld.addView(lt);
+        ld.addView(homeButton(), homeLp());
         loadingView = ld;
 
         LinearLayout er = overlay();
@@ -202,6 +214,7 @@ public class MainActivity extends Activity {
         btn.setText("Try again");
         btn.setOnClickListener(v -> reload());
         er.addView(btn, new LinearLayout.LayoutParams(-2, -2));
+        er.addView(homeButton(), homeLp());
         errorView = er;
     }
 
@@ -264,6 +277,7 @@ public class MainActivity extends Activity {
         DevicePolicyManager d = dpm();
         if (!d.isDeviceOwnerApp(getPackageName())) return;
         try {
+            setHomeEnabled(true);
             // The file picker/saver must be allowed inside the lock, or "Save" in the page would be blocked.
             d.setLockTaskPackages(admin(), new String[]{ getPackageName(), "com.android.documentsui", "com.google.android.documentsui" });
             if (Build.VERSION.SDK_INT >= 28) { d.setKeyguardDisabled(admin(), true); d.setLockTaskFeatures(admin(), 0); }
@@ -279,21 +293,41 @@ public class MainActivity extends Activity {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN && e.getX() < dp(90) && e.getY() < dp(90)) {
             long now = System.currentTimeMillis();
             if (now - cornerFirst > 5000) { cornerFirst = now; cornerTaps = 0; }
-            if (++cornerTaps >= 7) { cornerTaps = 0; exitKiosk(); }
+            if (++cornerTaps >= 7) { cornerTaps = 0; leaveKiosk(); }
         }
         return super.dispatchTouchEvent(e);
     }
 
-    void exitKiosk() {
+    ComponentName homeAlias() { return new ComponentName(this, "com.lathrop.roomlights.HomeAlias"); }
+
+    void setHomeEnabled(boolean on) {
+        getPackageManager().setComponentEnabledSetting(homeAlias(),
+            on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+    }
+
+    /** Turns kiosk mode off and opens the phone's normal launcher. Works whether or not this app is device owner. */
+    void leaveKiosk() {
         try {
             DevicePolicyManager d = dpm();
-            if (!d.isDeviceOwnerApp(getPackageName())) return;
-            stopLockTask();
-            d.setStatusBarDisabled(admin(), false);
-            if (Build.VERSION.SDK_INT >= 28) d.setKeyguardDisabled(admin(), false);
-            d.clearDeviceOwnerApp(getPackageName());
-            Toast.makeText(this, "Kiosk mode off", Toast.LENGTH_LONG).show();
+            if (d.isDeviceOwnerApp(getPackageName())) {
+                stopLockTask();
+                d.setStatusBarDisabled(admin(), false);
+                if (Build.VERSION.SDK_INT >= 28) d.setKeyguardDisabled(admin(), false);
+                d.clearDeviceOwnerApp(getPackageName());
+            }
         } catch (Exception ignored) {}
+        try { setHomeEnabled(false); } catch (Exception ignored) {}   // we stop being the home app, so the normal launcher takes over
+        try {
+            startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) { Toast.makeText(this, "Press the Home button", Toast.LENGTH_LONG).show(); }
+    }
+
+    void exitKiosk() {   // asks first: this is reachable from the page and the error screens
+        new AlertDialog.Builder(this)
+            .setTitle("Return to normal launcher?")
+            .setMessage("This turns off kiosk mode. To lock the phone to Room Lights again, run kiosk-setup.sh.")
+            .setPositiveButton("Return", (dlg, w) -> leaveKiosk())
+            .setNegativeButton("Cancel", null).show();
     }
 
     @SuppressWarnings("deprecation")
@@ -334,6 +368,7 @@ public class MainActivity extends Activity {
 
     /** Lets the page save files: Android's own "save as" picker (works on every version, needs no permission). */
     class Bridge {
+        @JavascriptInterface public void exitKiosk() { ui.post(MainActivity.this::exitKiosk); }
         @JavascriptInterface public void save(String name, String mime, String base64) {
             final byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
             final String n = name, m = mime;

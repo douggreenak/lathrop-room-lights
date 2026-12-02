@@ -12,6 +12,6 @@ APP=com.lathrop.roomlights
 $ADB install -r RoomLights.apk
 $ADB shell settings put global stay_on_while_plugged_in 7      # also set by the app once it is device owner
 $ADB shell dpm set-device-owner $APP/.AdminReceiver
-$ADB shell cmd package set-home-activity $APP/.MainActivity || true
+$ADB shell cmd package set-home-activity $APP/.HomeAlias || true
 $ADB shell am start -n $APP/.MainActivity
-echo "Done. The phone is now locked to Room Lights. To undo: tap the top-left corner 7 times quickly."
+echo "Done. The phone is now locked to Room Lights. To undo: use the \"Return to normal launcher\" button (Setup tab, or the connection screens), or tap the top-left corner 7 times quickly."

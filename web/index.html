@@ -448,6 +448,10 @@ button, .tile, .fchip, .tab, summary, label.switch { touch-action:manipulation; 
       <div class="sec-head"><h2>Android app</h2><p>Full-screen version with no status or navigation bar. Download it here, open the file, and allow “install unknown apps” if Android asks.</p></div>
       <div class="row"><a class="btn tonal" href="/RoomLights.apk" download style="text-decoration:none">Download Room Lights.apk</a></div>
     </div>
+    <div class="card" id="kioskCard" hidden>
+      <div class="sec-head"><h2>This phone</h2><p>If something breaks, this turns off kiosk mode and goes back to the phone’s normal home screen.</p></div>
+      <div class="row"><button class="btn tonal" id="exitKiosk">Return to normal launcher</button></div>
+    </div>
     <details><summary>Device log</summary><pre id="log">(nothing yet)</pre></details>
   </section>
 </main>
@@ -874,6 +878,7 @@ $('fileIn').onchange = async e => {
   e.target.value = '';
 };
 if (OVER_WIFI) openSocket();
+if (window.AndroidApp && window.AndroidApp.exitKiosk) { $('kioskCard').hidden = false; $('exitKiosk').onclick = () => window.AndroidApp.exitKiosk(); }
 if (OVER_WIFI && !window.AndroidApp && /Android/i.test(navigator.userAgent)) $('appCard').hidden = false;   // offer the app from the controller itself
 if ('serviceWorker' in navigator && window.isSecureContext && OVER_WIFI) navigator.serviceWorker.register('/sw.js').catch(() => {});
 if (OVER_WIFI) {} else if ('serial' in navigator) {
