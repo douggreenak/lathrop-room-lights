@@ -97,21 +97,37 @@ static bool loadConfigFromJson(const JsonDocument& d, Config& c, String& err) {
   return true;
 }
 
-static void saveConfigText(const String& text) {
-  File f = LittleFS.open(CONFIG_PATH, "w");
-  if (f) { f.print(text); f.close(); }
+// Write the config to flash safely: write a temp file, check it, then swap it in. A power cut or a full
+// disk then leaves the old (good) config in place instead of a half-written one. Returns false on failure.
+static bool saveConfigText(const String& text) {
+  static const char* TMP = "/config.tmp";
+  File f = LittleFS.open(TMP, "w");
+  if (!f) return false;
+  size_t n = f.print(text);
+  f.close();
+  File chk = LittleFS.open(TMP, "r");
+  bool good = chk && n == text.length() && chk.size() == text.length();
+  if (chk) chk.close();
+  if (!good) { LittleFS.remove(TMP); return false; }
+  LittleFS.remove(CONFIG_PATH);
+  return LittleFS.rename(TMP, CONFIG_PATH);
+}
+
+// The saved config, or the built-in default when nothing valid is saved (never an empty schedule).
+static void readConfigDoc(JsonDocument& d) {
+  File f = LittleFS.open(CONFIG_PATH, "r");
+  bool good = false;
+  if (f) { good = !deserializeJson(d, f) && d["days"].is<JsonObject>(); f.close(); }
+  if (!good) { d.clear(); deserializeJson(d, DEFAULT_CONFIG); }
 }
 
 static void loadConfig() {
-  File f = LittleFS.open(CONFIG_PATH, "r");
+  // A power cut between the delete and the rename in saveConfigText leaves only the temp file: recover it.
+  if (!LittleFS.exists(CONFIG_PATH) && LittleFS.exists("/config.tmp")) LittleFS.rename("/config.tmp", CONFIG_PATH);
   JsonDocument d;
   String err;
-  if (!f) {   // nothing saved yet: use the built-in schedule (not written to flash until the user saves)
-    if (!deserializeJson(d, DEFAULT_CONFIG)) loadConfigFromJson(d, cfg, err);
-    return;
-  }
-  if (!deserializeJson(d, f)) loadConfigFromJson(d, cfg, err);
-  f.close();
+  readConfigDoc(d);
+  if (!loadConfigFromJson(d, cfg, err)) { d.clear(); deserializeJson(d, DEFAULT_CONFIG); loadConfigFromJson(d, cfg, err); }
 }
 
 static void applyTz() { setenv("TZ", cfg.tz.c_str(), 1); tzset(); }
@@ -186,8 +202,8 @@ static void handleLine(String line) {
     Config c;
     if (deserializeJson(d, line.substring(4))) { out->println("ERR invalid json"); return; }
     if (!loadConfigFromJson(d, c, err)) { out->println("ERR " + err); return; }
+    if (!saveConfigText(line.substring(4))) { out->println("ERR could not save to flash"); return; }
     cfg = c;
-    saveConfigText(line.substring(4));
     applyTz();
     out->println("OK");
     return;
@@ -212,12 +228,11 @@ static void handleLine(String line) {
   if (line.startsWith("MODE ") && line.length() >= 6) {
     cfg.mode = line[5];
     // persist the mode choice
-    File f = LittleFS.open(CONFIG_PATH, "r");
     JsonDocument d;
-    if (f) { deserializeJson(d, f); f.close(); }
+    readConfigDoc(d);                 // keeps the schedule (saved or built-in) and only changes the mode
     d["mode"] = String(cfg.mode);
-    String txt; serializeJson(d, txt); saveConfigText(txt);
-    out->println("OK");
+    String txt; serializeJson(d, txt);
+    out->println(saveConfigText(txt) ? "OK" : "ERR could not save to flash");
     return;
   }
   if (line.startsWith("LIGHT ")) {      // LIGHT <id> <RRGGBB>: set one light (needs per-light output on)
