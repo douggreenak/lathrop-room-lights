@@ -61,4 +61,4 @@ Not available on the Uno:
 - Pins 22, 26, 27, 32, 33, 38, 39, 44, 45, 50, 51 (outputs of unknown purpose on the Mega). Anything wired to them will not work.
 - A6, A8, A10 (sound inputs for modes k, l, m, which are not rebuilt on either board).
 
-Limits: the Uno has 2 KB of RAM, so it keeps one pixel buffer and sends it to each strip in turn. The newest 40 per-light (`L`) settings are remembered; older ones revert. Color wipes are slightly slower than on the Mega.
+Limits: the Uno has 2 KB of RAM, so it keeps one pixel buffer and sends it to each strip in turn. The newest 40 per-light (`L`) settings are remembered; older ones revert. Color wipes add 4 pixels per step, so they finish in about 1 second.

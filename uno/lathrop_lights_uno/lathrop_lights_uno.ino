@@ -15,7 +15,6 @@
 //    If something is wired to those outputs it will NOT work on an Uno.
 //  * Serial is still pin 0 (RX) at 9600: unplug the USB cable while the ESP32 TX wire is on pin 0.
 //
-// Wipes (a, s, p, d, o, i, q) are somewhat slower than on the Mega, because the picture is rebuilt for each step.
 #include <Adafruit_NeoPixel.h>
 
 const uint8_t  NSTRIPS = 7;
@@ -40,6 +39,7 @@ struct Ov { uint8_t s, first, count, r, g, b; };
 const uint8_t OV_MAX = 40;
 static Ov ovs[OV_MAX];
 static uint8_t ovCount = 0;
+static uint8_t dirty = 0;               // strips (bit per strip) whose per-light settings still need to be sent
 
 static bool incoming() { return Serial.available() > 0; }
 
@@ -98,7 +98,7 @@ static void sendToStrip(uint8_t s) {
 
 // Show a whole picture on all strips (overrides are replaced by it, as on the Mega).
 static void showScene(const Scene &sc) {
-  ovCount = 0;
+  ovCount = 0; dirty = 0;
   bool same = sameForAllStrips(sc.kind);
   for (uint8_t s = 0; s < NSTRIPS; s++) {
     if (!same || s == 0) fillStrip(sc, s);
@@ -108,19 +108,23 @@ static void showScene(const Scene &sc) {
 }
 
 // ---- effects ----
-static void wipe(uint32_t c) {           // fills pixel by pixel on every strip
+const uint8_t WIPE_STEP = 4;             // pixels added per step (the Mega did 1; this keeps wipes under ~1.5 s)
+static void wipe(uint32_t c) {           // fills along every strip
   if (incoming()) return;
   Scene prev = cur;
-  for (uint8_t i = 0; i < N; i++) {
+  for (uint8_t e = WIPE_STEP; ; e += WIPE_STEP) {
+    if (e > N) e = N;
     for (uint8_t s = 0; s < NSTRIPS; s++) {
       fillStrip(prev, s);
       applyOverrides(s);
-      for (uint8_t j = 0; j <= i; j++) px.setPixelColor(j, c);
+      for (uint8_t j = 0; j < e; j++) px.setPixelColor(j, c);
       sendToStrip(s);
     }
+    if (e == N) break;
+    if (incoming()) { cur = (Scene){SOLID, 0, 0, c, 0}; return; }   // a new command arrived: stop here
   }
   cur = (Scene){SOLID, 0, 0, c, 0};
-  ovCount = 0;
+  ovCount = 0; dirty = 0;
 }
 
 static void band(uint32_t a, uint32_t b) {   // strip in a, 20-pixel band in the middle in b
@@ -136,6 +140,7 @@ static void streaks(uint32_t c, bool down, uint16_t pause) {
   while (!incoming()) {
     for (uint8_t f = 0; f < N; f++) {
       showScene((Scene){down ? STREAK_DOWN : STREAK_UP, 0, f, c, 0});
+      if (incoming()) return;
       delay(pause);
     }
   }
@@ -179,13 +184,24 @@ static void handleLightLine() {
     int end = min((int)COUNTS[s], first + count);
     first = max(0, first);
     if (end <= first) return;
-    if (ovCount == OV_MAX) { memmove(ovs, ovs + 1, sizeof(Ov) * (OV_MAX - 1)); ovCount--; }
+    if (ovCount == OV_MAX) { dirty |= 1 << ovs[0].s; memmove(ovs, ovs + 1, sizeof(Ov) * (OV_MAX - 1)); ovCount--; }
     ovs[ovCount++] = (Ov){s, (uint8_t)first, (uint8_t)(end - first),
                           (uint8_t)(rgb >> 16), (uint8_t)(rgb >> 8), (uint8_t)rgb};
+    dirty |= 1 << s;                   // sent later, once the serial line is quiet (see flushDirty)
+    return;
+  }
+}
+
+// Sending a strip blocks serial for ~3.6 ms (about 3 bytes at 9600 baud). So per-light lines are only
+// collected while bytes keep coming, and the strips are updated together when the line goes quiet.
+static void flushDirty() {
+  for (uint8_t s = 0; s < NSTRIPS && dirty; s++) {
+    if (!(dirty & (1 << s))) continue;
     fillStrip(cur, s);
     applyOverrides(s);
     sendToStrip(s);
-    return;
+    dirty &= ~(1 << s);
+    if (Serial.available()) return;
   }
 }
 
@@ -223,7 +239,7 @@ void setup() {
 }
 
 void loop() {
-  if (!Serial.available()) return;
+  if (!Serial.available()) { flushDirty(); return; }
   char m = Serial.peek();
   if (m == 'L') { Serial.read(); handleLightLine(); return; }
   Serial.println(F("Next Mode Activated"));
