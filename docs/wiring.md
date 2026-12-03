@@ -30,3 +30,35 @@ Read from the machine code, not from the physical wiring. Check that pins 2, 4, 
 |------|-----|
 | 22, 26, 27, 32, 33, 38, 39, 44, 45, 50, 51 | Outputs, written HIGH/LOW around each command. Purpose unknown |
 | A6, A8, A10 (60, 62, 64) | Inputs, read only by the sound modes k, l, m |
+
+## Using an Arduino Uno instead of the Mega
+Sketch: `uno/lathrop_lights_uno/lathrop_lights_uno.ino` (board: Arduino Uno, library: Adafruit NeoPixel).
+
+```
+ESP32 GPIO25 (TX) ---> Uno D0 (RX)
+ESP32 GND ------------> Uno GND
+Uno D2, D4, D6, D8, D9, D11, D13 ---> data in of strips 1..7
+```
+
+| ESP32 | Uno | Note |
+|-------|-----|------|
+| GPIO25 (TX) | D0 (RX) | Serial, 9600 baud. Unplug the Uno's USB while this is connected |
+| GND | GND | Shared ground |
+
+| Strip | Uno data pin | Pixels |
+|-------|--------------|--------|
+| 1 | D2 | 120 |
+| 2 | D4 | 120 |
+| 3 | D6 | 120 |
+| 4 | D8 | 120 |
+| 5 | D9 | 120 |
+| 6 | D11 | 119 |
+| 7 | D13 | 120 |
+
+The strip pins are the same as on the Mega, so the strip wiring does not change.
+
+Not available on the Uno:
+- Pins 22, 26, 27, 32, 33, 38, 39, 44, 45, 50, 51 (outputs of unknown purpose on the Mega). Anything wired to them will not work.
+- A6, A8, A10 (sound inputs for modes k, l, m, which are not rebuilt on either board).
+
+Limits: the Uno has 2 KB of RAM, so it keeps one pixel buffer and sends it to each strip in turn. The newest 40 per-light (`L`) settings are remembered; older ones revert. Color wipes are slightly slower than on the Mega.
