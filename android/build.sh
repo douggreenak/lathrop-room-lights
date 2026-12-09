@@ -9,7 +9,10 @@ export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Con
 J="$JAVA_HOME/bin"
 rm -rf build && mkdir -p build/classes
 "$BT/aapt2" compile --dir res -o build/res.zip
-"$BT/aapt2" link -o build/base.apk -I "$PLAT/android.jar" --manifest AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 35 build/res.zip
+# The control page ships inside the app (served to the WebView as http://192.168.4.1/), so it opens with no link.
+mkdir -p build/assets/web
+cp ../web/index.html ../web/manifest.webmanifest ../web/icon-192.png ../web/apple-touch-icon.png build/assets/web/
+"$BT/aapt2" link -o build/base.apk -I "$PLAT/android.jar" --manifest AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 35 build/res.zip -A build/assets
 "$J/javac" --release 17 -classpath "$PLAT/android.jar" -d build/classes $(find src -name '*.java')
 "$BT/d8" --release --lib "$PLAT/android.jar" --min-api 26 --output build $(find build/classes -name '*.class')
 (cd build && cp base.apk unsigned.apk && zip -q -j unsigned.apk classes.dex)

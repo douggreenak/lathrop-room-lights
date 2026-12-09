@@ -6,10 +6,19 @@
   const fill=(i,n,s,e)=>{type(row(i).querySelector('.in-name'),n);type(row(i).querySelector('.in-start'),s);type(row(i).querySelector('.in-end'),e);};
   try{
     ok('no Web Serial warning', $('warn').hidden===true);
-    $('connectBtn').click(); await sleep(4000);
-    ok('shows Connected', $('connLabel').textContent==='Connected' && $('connectBtn').textContent==='Disconnect');
+    ok('no connect button', !$('connectBtn'));
+    $('conn').click(); await sleep(4000);
+    ok('shows Connected', $('connLabel').textContent==='Connected');
+    await sleep(600);
+    ok('no clock choice on a computer (always push)', $('clockModeRow').hidden && $('pullClock').hidden);
+    ok('setup card on a computer: USB connected, Wi-Fi/Bluetooth not used', !$('lnkUsb').hidden && $('linkSummary').textContent==='USB only' && /Not used/.test($('wifiState').textContent) && /Android app/.test($('bleState').textContent));
     ok('pushed computer clock on connect', window.__dev.clock>1700000000);
     ok('hero shows period + minutes', $('sPeriod').textContent==='P2' && $('sLeft').textContent==='40');
+    ok('time check shows device seconds', /^\d{10} s$/.test($('devSecs').textContent));
+    ok('time check shows controller time + seconds', $('espTime').textContent==='09:05:00' && /^\d{10} s$/.test($('espSecs').textContent) && /In step/.test($('timeDiff').textContent));
+    window.__dev.skew=-42; await sleep(2500);
+    ok('time check reports a slow controller', /4[123] seconds behind/.test($('timeDiff').textContent));
+    window.__dev.skew=0;
     ok('mode tiles enabled when connected', !document.querySelector('#modes .tile').disabled);
     ok('Normal tile selected', document.querySelector('#modes .tile[data-m="w"]').getAttribute('aria-pressed')==='true');
     ok('save bar hidden when nothing changed', !$('saveBar').classList.contains('show'));
@@ -115,8 +124,10 @@
     ok('alignment changes mark the layout unsaved', $('saveBar').classList.contains('show'));
     $('download').click(); await sleep(500);
     ok('revert restores the sent mapping', cfg.room.lights.length === 3);
-    $('connectBtn').click(); await sleep(300);
-    ok('disconnect works', $('connLabel').textContent==='Not connected');
+    window.__dev.unplug(); await sleep(300);
+    ok('unplug is noticed', $('connLabel').textContent!=='Connected');
+    await sleep(6000);
+    ok('reconnects by itself', $('connLabel').textContent==='Connected');
   }catch(e){R.push('ERROR '+e.message);}
   document.body.insertAdjacentHTML('beforeend','<pre id="RESULT">'+R.join('\n')+'</pre>');
 })();

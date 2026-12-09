@@ -57,8 +57,16 @@ Uno D2, D4, D6, D8, D9, D11, D13 ---> data in of strips 1..7
 
 The strip pins are the same as on the Mega, so the strip wiring does not change.
 
+Pins moved from the Mega to the Uno:
+
+| Mega | Uno | Note |
+|------|-----|------|
+| A6 | A0 | Sound input (modes k, l, m, not rebuilt on either board) |
+| A8 | A1 | Sound input |
+| A10 | A2 | Sound input |
+| D24 | D7 | Buzzer that sounds on each mode change. The Uno sketch gives a 50 ms, 2 kHz beep (`tone()`). The recovered Mega program never drives pin 24 (it pulses 22), so confirm which Mega pin the buzzer was on |
+
 Not available on the Uno:
 - Pins 22, 26, 27, 32, 33, 38, 39, 44, 45, 50, 51 (outputs of unknown purpose on the Mega). Anything wired to them will not work.
-- A6, A8, A10 (sound inputs for modes k, l, m, which are not rebuilt on either board).
 
 Limits: the Uno has 2 KB of RAM, so it keeps one pixel buffer and sends it to each strip in turn. The newest 40 per-light (`L`) settings are remembered; older ones revert. Color wipes add 4 pixels per step, so they finish in about 1 second.

@@ -24,8 +24,8 @@ function respond(line){
     D.lightCmds.push('L'+o.data+' '+l.start+' '+l.count+' '+hex.toUpperCase()); return 'OK';
   }
   if(line==='STATUS'){
-    const st={fw:2,timeValid:D.clock!==null,rtc:false,mode:D.mode,letter:D.mode};
-    if(D.clock!==null){st.now='2026-11-25 09:05:00'; st.day=D.day||'MonFri'; st.dayOverride=!!D.day; st.period='P2'; st.minsLeft=40;}
+    const st={fw:2,timeValid:D.clock!==null,rtc:false,mode:D.mode,letter:D.mode,bleAddr:'aa:bb:cc:dd:ee:ff',ap:'LathropLights',bleName:'LathropLights',channel:1,stations:1,uptime:3725,reset:D.reset||'power on',boots:5,brownouts:D.reset==='brownout'?2:0,crashes:0};
+    if(D.clock!==null){st.epoch=Math.floor(Date.now()/1000)+(D.skew||0); st.epochMs=Date.now()+(D.skew||0)*1000; st.now='2026-11-25 09:05:00'; st.day=D.day||'MonFri'; st.dayOverride=!!D.day; st.period='P2'; st.minsLeft=40;}
     return 'STATUS '+JSON.stringify(st);
   }
   return 'ERR unknown command';
@@ -34,23 +34,21 @@ if(location.hash.includes('demo')){D.cfg={tz:'AKST9AKDT,M3.2.0,M11.1.0',mode:'w'
  days:{MonFri:[['P1','08:00','08:50'],['P2','08:55','09:45'],['P3','09:50','10:40'],['P4','10:45','11:35']],Tuesday:[['P1','08:00','08:50']],Wednesday:[],Thursday:[],Short:[['P1','08:00','08:30']]}};D.clock=1790000000;}
 let ctrl, buf='';
 const enc=new TextEncoder();
-const mkPort=()=>({
-  getInfo:()=>({usbVendorId:0x10C4}),
-  open: async()=>{}, close: async()=>{},
-  readable: new ReadableStream({start(c){ctrl=c;}}),
-  writable: new WritableStream({write(chunk){
-    buf+=new TextDecoder().decode(chunk); let i;
-    while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i);buf=buf.slice(i+1);
-      setTimeout(()=>ctrl.enqueue(enc.encode(respond(l)+'\n')),5);}
-  }})
-});
-Object.defineProperty(navigator,'serial',{configurable:true,value:{ getPorts: async()=>location.hash.includes('demo')?[mkPort()]:[], addEventListener(){}, requestPort: async()=>({
-  open: async()=>{},
-  close: async()=>{},
-  readable: new ReadableStream({start(c){ctrl=c;}}),
-  writable: new WritableStream({write(chunk){
-    buf+=new TextDecoder().decode(chunk); let i;
-    while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i);buf=buf.slice(i+1);
-      setTimeout(()=>ctrl.enqueue(enc.encode(respond(l)+'\n')),5);}
-  }})
-})}});
+const mkPort=()=>{
+  const p={
+    getInfo:()=>({usbVendorId:0x10C4}),
+    open: async()=>{
+      p.readable=new ReadableStream({start(c){ctrl=c;}});
+      p.writable=new WritableStream({write(chunk){
+        buf+=new TextDecoder().decode(chunk); let i;
+        while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i);buf=buf.slice(i+1);
+          setTimeout(()=>{try{ctrl.enqueue(enc.encode(respond(l)+'\n'));}catch{}},5);}
+      }});
+    },
+    close: async()=>{},
+  };
+  return p;
+};
+const thePort=mkPort(); let granted=location.hash.includes('demo');
+D.unplug=()=>ctrl.close();
+Object.defineProperty(navigator,'serial',{configurable:true,value:{ getPorts: async()=>granted?[thePort]:[], addEventListener(){}, requestPort: async()=>{granted=true; return thePort;} }});

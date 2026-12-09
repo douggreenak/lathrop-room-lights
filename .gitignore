@@ -10,3 +10,6 @@ firmware/src/secrets.h
 firmware/src/web_page.h
 android/build/
 android/debug.keystore
+
+# schedule copies made by firmware/prebuilt/flash.sh
+firmware/prebuilt/schedule-backup-*.json

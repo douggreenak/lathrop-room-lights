@@ -61,7 +61,18 @@ svg.i { width:24px; height:24px; fill:currentColor; flex:none; }
 .brand { flex:1; min-width:0; }
 .brand h1 { font-size:28px; line-height:1.15; font-weight:700; letter-spacing:-.01em; }
 .brand p { color:var(--on-surface-variant); font-size:14px; }
-.conn { display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; background:var(--sc-high); font-size:14px; font-weight:500; color:var(--on-surface-variant); }
+.conn.pick { cursor:pointer; box-shadow:inset 0 0 0 1px var(--outline); } .conn.pick .lbl { display:inline !important; }
+.links { display:flex; flex-direction:column; gap:8px; }
+.link { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:4px 14px; padding:12px 16px; border-radius:16px; background:var(--sc-high); }
+.link > div { display:flex; flex-direction:column; gap:2px; min-width:0; } .link .hint { overflow-wrap:anywhere; }
+.link .dot { width:12px; height:12px; border-radius:50%; background:var(--outline); transition:background .3s; }
+.link .st { font-size:14px; font-weight:500; color:var(--on-surface-variant); text-align:right; }
+.link.on .dot { background:var(--ok); box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent); } .link.on .st { color:var(--ok); }
+#ctrlNote.bad { color:var(--error); font-weight:500; }
+.link.standby .dot { background:var(--tertiary); } .link.standby .st { color:var(--tertiary); }
+@media (max-width:520px) { .link { grid-template-columns:auto minmax(0,1fr); } .link .st { grid-column:2; text-align:left; } }
+.times { display:flex; flex-wrap:wrap; gap:12px 40px; } .times div { display:flex; flex-direction:column; gap:2px; } .times .t { font-size:28px; font-variant-numeric:tabular-nums; } .times .hint { font-variant-numeric:tabular-nums; }
+.conn { border:0; font-family:inherit; display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; background:var(--sc-high); font-size:14px; font-weight:500; color:var(--on-surface-variant); }
 .conn .dot { width:10px; height:10px; border-radius:50%; background:var(--outline); transition:background .3s; }
 .conn.on { background:var(--ok-container); color:var(--on-ok-container); }
 .conn.on .dot { background:var(--ok); box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent); }
@@ -298,8 +309,7 @@ button, .tile, .fchip, .tab, summary, label.switch { touch-action:manipulation; 
 
 <header class="bar">
   <div class="brand"><h1>Lathrop Room Lights</h1><p>Bell schedule controller</p></div>
-  <div class="conn" id="conn"><span class="dot"></span><span class="lbl" id="connLabel">Not connected</span></div>
-  <button class="btn filled lg" id="connectBtn">Connect</button>
+  <button type="button" class="conn" id="conn" disabled><span class="dot"></span><span class="lbl" id="connLabel">Not connected</span></button>
 </header>
 
 <nav class="tabs" role="tablist" aria-label="Sections">
@@ -320,7 +330,7 @@ button, .tile, .fchip, .tab, summary, label.switch { touch-action:manipulation; 
       <div class="eyebrow" id="heroEyebrow">Controller</div>
       <div class="hero-main">
         <div class="count"><span id="sLeft">–</span><small id="sLeftUnit">min left</small></div>
-        <div class="hero-text"><h2 id="sPeriod">Not connected</h2><p id="heroSub">Plug in the controller with a USB data cable, then press Connect.</p></div>
+        <div class="hero-text"><h2 id="sPeriod">Not connected</h2><p id="heroSub">Looking for the controller…</p></div>
       </div>
       <svg class="wave" id="wave" viewBox="0 0 600 28" preserveAspectRatio="none" aria-hidden="true">
         <defs><clipPath id="waveclip"><rect id="waveRect" x="0" y="0" width="0" height="28"/></clipPath></defs>
@@ -425,9 +435,34 @@ button, .tile, .fchip, .tab, summary, label.switch { touch-action:manipulation; 
 
   <!-- ========== SETUP ========== -->
   <section class="view" id="view-setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
+    <div class="card" id="connCard">
+      <div class="sec-head"><div class="row"><h2>Connection</h2><span class="chip" id="linkSummary" style="background:var(--secondary-container);color:var(--on-secondary-container)">Not connected</span></div>
+        <p id="connIntro">How this device reaches the controller.</p></div>
+      <div class="links">
+        <div class="link" id="lnkUsb" hidden><span class="dot"></span><div><b>USB cable</b><span class="hint">Chrome’s Web Serial</span></div><span class="st" id="usbState">–</span></div>
+        <div class="link" id="lnkWifi"><span class="dot"></span><div><b>Wi-Fi</b><span class="hint" id="wifiName">Network: LathropLights</span></div><span class="st" id="wifiState">–</span></div>
+        <div class="link" id="lnkBle"><span class="dot"></span><div><b>Bluetooth</b><span class="hint" id="bleName">Name: LathropLights</span></div><span class="st" id="bleState">–</span></div>
+      </div>
+      <p class="hint" id="ctrlNote"></p>
+    </div>
     <div class="card">
-      <div class="sec-head"><h2>Clock</h2><p>The controller gets the time from the internet when it can, and from this device each time you connect.</p></div>
-      <div class="row"><button class="btn tonal" id="setClock" disabled>Set clock from this device</button><span class="hint" id="clockNote"></span></div>
+      <div class="sec-head"><h2>Clock</h2><p>The controller gets the time from this device each time you connect, and is kept in step while you stay connected. It keeps time on its own while it has power.</p></div>
+      <div class="row" id="clockModeRow" hidden>
+        <div class="field" style="min-width:300px"><select id="clockMode">
+          <option value="push">This phone (sets the controller)</option>
+          <option value="pull">The controller (sets this phone)</option>
+        </select><label for="clockMode">Time comes from</label></div>
+      </div>
+      <p class="hint" id="clockModeNote" hidden></p>
+      <div class="row"><button class="btn tonal" id="setClock" disabled>Set clock from this device</button><button class="btn outlined" id="pullClock" hidden disabled>Set this phone from the controller</button><span class="hint" id="clockNote"></span></div>
+    </div>
+    <div class="card" id="timeCard">
+      <div class="sec-head"><h2>Time check</h2><p>Time of day, and the same moment as seconds since 1 January 1970.</p></div>
+      <div class="times">
+        <div><b>This device</b><span class="t" id="devTime">–</span><span class="hint" id="devSecs">–</span></div>
+        <div><b>Controller (ESP32)</b><span class="t" id="espTime">–</span><span class="hint" id="espSecs">–</span></div>
+      </div>
+      <p class="hint" id="timeDiff"></p>
     </div>
     <div class="card">
       <div class="sec-head"><h2>Time zone</h2><p>Controls daylight saving time. Alaska is the default.</p></div>
@@ -565,11 +600,16 @@ function saveBlob(name, blob) {
 }
 /* No pop-up toasts: messages go to the log (Setup tab → Log). */
 function say(text, kind) { window.lastSay = { text, kind }; logLine((kind === 'bad' ? '! ' : '') + text); }
-const logLine = t => { const l = $('log'); if (l.textContent === '(nothing yet)') l.textContent = ''; l.textContent = (l.textContent + t + '\n').slice(-6000); l.scrollTop = l.scrollHeight; };
+const logLine = t => { console.log('log: ' + t); const l = $('log'); if (l.textContent === '(nothing yet)') l.textContent = ''; l.textContent = (l.textContent + t + '\n').slice(-6000); l.scrollTop = l.scrollHeight; };
 
-/* Served by the ESP32 over Wi-Fi (http://192.168.4.1/)? Then talk to it through a WebSocket instead of USB. */
+/* Served by the ESP32 over Wi-Fi (http://192.168.4.1/)? Then talk to it through a WebSocket instead of USB.
+   In the Android app the page comes from the app itself, and the app adds a Bluetooth backup link: Wi-Fi is
+   used whenever it works, Bluetooth when it does not, and the page moves back to Wi-Fi when it returns. */
 const OVER_WIFI = location.protocol === 'http:' && !!location.hostname;
-let sock = null, wantSock = false, sockTimer = null;
+const HAS_BLE = OVER_WIFI && !!(window.AndroidApp && window.AndroidApp.bleSend);
+let sock = null, sockTimer = null, lastRx = 0;
+let link = null, bleUp = false, bleRx = 0, bleBusy = false, bleNote = '';   // link: 'ws' | 'ble' | null (over Wi-Fi)
+let reader = null, piped = null, usbBusy = false, usbGranted = false, usbTry = 0, usbNote = '';
 if (!OVER_WIFI && !('serial' in navigator)) $('warn').hidden = false;
 
 /* ===================== tabs ===================== */
@@ -582,59 +622,134 @@ function showTab(t) {
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => showTab(b.dataset.view));
 
 /* ===================== serial ===================== */
-const VENDORS = [0x10C4, 0x1A86, 0x303A, 0x0403];   // CP210x, CH340, Espressif, FTDI
+/* There is no Connect button: whenever the controller can be reached, the page connects (and reconnects) by itself. */
+function lost(msg) {
+  const was = connected; connected = false; clearInterval(pollTimer); setConn(false); status = null; renderHero();
+  if (was) say(msg, 'bad');
+}
+const usbSay = msg => { if (msg !== usbNote) { usbNote = msg; say(msg, 'bad'); } };   // retries must not flood the log
 async function openPort(p) {
   try { await p.open({ baudRate:115200 }); } catch (e) {
-    say(/busy|locked|in use|Failed to open/i.test(e.message) ? 'That port is busy. Close any other program using it (Arduino IDE, a serial monitor), then try again.' : 'Could not open the port: ' + e.message, 'bad'); return false; }
-  port = p; writer = port.writable.getWriter(); connected = true; setConn(true); readLoop();
-  setTimeout(async () => {
-    try { await request('PING', /^PONG/, 2500); await onConnected(); }
-    catch { say('Connected, but the device did not answer. Make sure the controller firmware is installed and you chose the right port.', 'bad', 9000); }
-  }, 1500);   // some boards reset when the port opens
-  return true;
+    usbSay(/busy|locked|in use|Failed to open/i.test(e.message) ? 'That port is busy. Close any other program using it (Arduino IDE, a serial monitor).' : 'Could not open the port: ' + e.message); return false; }
+  port = p; writer = port.writable.getWriter(); readLoop(p);
+  await new Promise(r => setTimeout(r, 1500));   // some boards reset when the port opens
+  try { await request('PING', /^PONG/, 2500); } catch {
+    usbSay('The device on that port did not answer. Make sure the controller firmware is installed and you chose the right port.');
+    await closeSerial(); return false; }
+  usbNote = ''; connected = true; setConn(true);
+  await onConnected(); return true;
+}
+async function closeSerial() {
+  const p = port, w = writer, r = reader, done = piped;
+  if (!p) return;
+  port = writer = reader = piped = null;
+  lost('The controller was unplugged. Waiting for it to come back…');
+  try { await r.cancel(); await done; } catch {}
+  try { w.releaseLock(); } catch {}
+  try { await p.close(); } catch {}
+}
+async function autoUsb() {   // opens any controller the browser has already been allowed to use
+  if (usbBusy || port) return;
+  usbBusy = true;
+  try {
+    const ps = await navigator.serial.getPorts();
+    usbGranted = ps.length > 0; if (!connected) setConn(false);
+    if (ps.length) await openPort(ps[usbTry++ % ps.length]);
+  } catch {} finally { usbBusy = false; }
+}
+async function pickPort() {   // browsers require one click to allow a USB port the first time
+  if (OVER_WIFI || connected) return;
+  let p; try { p = await navigator.serial.requestPort(); } catch { return; }   // user closed the chooser
+  while (usbBusy) await new Promise(r => setTimeout(r, 100));
+  if (connected) return;
+  usbBusy = true; usbNote = ''; usbGranted = true;
+  try { await closeSerial(); await openPort(p); } finally { usbBusy = false; }
 }
 function openSocket() {
-  clearTimeout(sockTimer); wantSock = true;
-  let s; try { s = new WebSocket('ws://' + location.hostname + ':81/'); } catch { return; }
+  clearTimeout(sockTimer); if (sock) return;
+  let s; try { s = new WebSocket('ws://' + location.hostname + ':81/'); } catch { sockTimer = setTimeout(openSocket, 2000); return; }
   sock = s;
+  const stuck = setTimeout(() => { console.log('ws: no answer in 6 s'); dropSocket(s); }, 6000);   // an attempt that never answers
   s.onopen = async () => {
-    connected = true; setConn(true);
-    try { await request('PING', /^PONG/, 2500); await onConnected(); }
-    catch { say('Connected, but the device did not answer.', 'bad', 9000); }
-  };
-  s.onmessage = e => String(e.data).split('\n').forEach(l => handleLine(l.trim()));
-  s.onclose = () => {
+    clearTimeout(stuck); if (sock !== s) return;
+    lastRx = Date.now();
+    try { await request('PING', /^PONG/, 4000, 'ws'); } catch { dropSocket(s); return; }
     if (sock !== s) return;
-    const was = connected; sock = null; connected = false; clearInterval(pollTimer); setConn(false); status = null; renderHero();
-    if (was) say('Lost the connection to the controller. Reconnecting…', 'bad');
-    if (wantSock) sockTimer = setTimeout(openSocket, 2000);
+    const was = connected; link = 'ws'; connected = true; setConn(true);
+    if (was) say('Back on Wi-Fi.', 'ok'); else await onConnected();   // was on Bluetooth: nothing to reload
   };
+  s.onmessage = e => { if (sock !== s) return; lastRx = Date.now(); String(e.data).split('\n').forEach(l => handleLine(l.trim())); };
+  s.onclose = e => { console.log('ws: closed, code ' + (e && e.code)); clearTimeout(stuck); dropSocket(s); };
 }
-async function connect() {
-  if (OVER_WIFI) { openSocket(); return; }
-  let p; try { p = await navigator.serial.requestPort(); } catch { return; }   // user closed the chooser
-  await openPort(p);
+function dropSocket(s) {
+  if (sock !== s) return;
+  sock = null; try { s.close(); } catch {}
+  if (link === 'ws') { link = null; if (bleUp) useBle('Wi-Fi link lost. Using Bluetooth.'); else lost('Lost the connection to the controller. Reconnecting…'); }
+  sockTimer = setTimeout(openSocket, 2000);
 }
-async function disconnect() {
-  connected = false; clearInterval(pollTimer);
-  if (OVER_WIFI) { wantSock = false; clearTimeout(sockTimer); try { sock.close(); } catch {} sock = null; setConn(false); status = null; renderHero(); return; }
-  try { writer.releaseLock(); await port.close(); } catch {}
-  setConn(false); status = null; renderHero();
+/* Bluetooth (Android app only). The app keeps the Bluetooth link up in the background and calls bleEvent. */
+async function useBle(msg) {
+  if (!bleUp || link || bleBusy) return;   // Wi-Fi is in use, or already switching
+  bleBusy = true; link = 'ble'; bleRx = Date.now();
+  try { await request('PING', /^PONG/, 5000, 'ble'); } catch {
+    bleBusy = false;
+    if (link === 'ble') { link = null; lost('The controller did not answer over Bluetooth. Retrying…'); window.AndroidApp.bleReset(); }
+    return;
+  }
+  bleBusy = false;
+  if (link !== 'ble') return;   // Wi-Fi came back meanwhile
+  const was = connected; connected = true; setConn(true);
+  if (was) say(msg, 'ok'); else { say('Connected over Bluetooth (Wi-Fi is down).', 'ok'); await onConnected(); }
+}
+window.bleEvent = (type, data, ready) => {
+  if (type === 'rx') { bleRx = Date.now(); String(data).split('\n').forEach(l => handleLine(l.trim())); return; }
+  if (type !== 'state') return;
+  if (data && data !== bleNote) { bleNote = data; logLine('Bluetooth: ' + data); }
+  const was = bleUp; bleUp = !!ready;
+  if (bleUp && !was) setTimeout(() => useBle('Using Bluetooth.'), 2500);   // give Wi-Fi the first chance
+  else if (!bleUp && was && link === 'ble') { link = null; lost('Lost the Bluetooth link to the controller. Reconnecting…'); }
+  if (!connected) setConn(false);
+};
+window.appNetChanged = () => {   // the phone joined or left a Wi-Fi network: try Wi-Fi again now
+  if (!OVER_WIFI) return;
+  clearTimeout(sockTimer);
+  if (!sock) openSocket();
+  else if (link === 'ws' && connected) { lastRx = Date.now() - 5000; send('STATUS').catch(() => {}); }   // 3 s to prove it is alive
+};
+function autoConnect() {
+  if (OVER_WIFI) {
+    openSocket();
+    // A phone that slept or roamed can leave a socket that looks open but is dead: status replies stop arriving.
+    setInterval(() => { if (!document.hidden && sock && link === 'ws' && connected && !pending.length && Date.now() - lastRx > 8000) dropSocket(sock); }, 2000);
+    // The same for Bluetooth: no replies for 10 s means the link is dead even if Android has not noticed.
+    if (HAS_BLE) setInterval(() => { if (link === 'ble' && connected && !pending.length && Date.now() - bleRx > 10000) { bleRx = Date.now(); window.AndroidApp.bleReset(); } }, 2000);
+    const wake = () => {
+      if (document.hidden) return;
+      if (!sock) return openSocket();
+      if (connected && link === 'ws') { lastRx = Date.now() - 5000; send('STATUS').catch(() => {}); }   // 3 s to prove it is alive
+    };
+    document.addEventListener('visibilitychange', wake); window.addEventListener('online', wake);
+  } else if ('serial' in navigator) {
+    navigator.serial.addEventListener?.('connect', () => setTimeout(autoUsb, 500));
+    setInterval(autoUsb, 3000); autoUsb();
+  }
 }
 function setConn(on) {
+  if (HAS_BLE && window.AndroidApp.linkState) window.AndroidApp.linkState(!!on);   // the app shows its help screen if this stays off
   $('conn').classList.toggle('on', on);
-  $('connLabel').textContent = on ? 'Connected' : 'Not connected';
-  $('connectBtn').textContent = on ? 'Disconnect' : 'Connect';
-  $('connectBtn').className = 'btn lg ' + (on ? 'outlined' : 'filled');
+  const pick = !on && !OVER_WIFI && 'serial' in navigator;
+  $('connLabel').textContent = on ? (link === 'ble' ? 'Connected · Bluetooth' : 'Connected') : OVER_WIFI ? 'Connecting…' : !pick ? 'Not connected' : usbGranted ? 'Waiting for controller…' : 'Choose USB port';
+  $('conn').classList.toggle('pick', pick); $('conn').disabled = !pick;
+  $('conn').title = pick ? 'Click to choose the controller’s USB port' : '';
   document.querySelectorAll('#modes .tile, #overrideChips .fchip').forEach(b => b.disabled = !on);
-  $('setClock').disabled = !on; $('download').disabled = !on;
+  $('setClock').disabled = !on; $('pullClock').disabled = !on; $('download').disabled = !on;
   document.querySelectorAll('#lightList .lrow').forEach(r => { const l = cfg.room.lights.find(x => x.id === r.dataset.id); r.querySelector('.ltest').disabled = !(on && l && l.out); });
   updateSaveBar();
 }
-async function readLoop() {
+async function readLoop(p) {
   const dec = new TextDecoderStream();
-  port.readable.pipeTo(dec.writable).catch(() => {});
-  const rd = dec.readable.getReader(); let buf = '';
+  piped = p.readable.pipeTo(dec.writable).catch(() => {});
+  const rd = reader = dec.readable.getReader(); let buf = '';
   try {
     while (true) {
       const { value, done } = await rd.read(); if (done) break;
@@ -642,26 +757,33 @@ async function readLoop() {
       while ((i = buf.indexOf('\n')) >= 0) { handleLine(buf.slice(0, i).trim()); buf = buf.slice(i + 1); }
     }
   } catch {}
-  if (connected) { connected = false; clearInterval(pollTimer); setConn(false); status = null; renderHero(); say('The controller was unplugged.', 'bad'); }
+  if (port === p) closeSerial();
 }
 function handleLine(line) {
   if (!line) return;
-  if (line.startsWith('STATUS ')) { try { status = JSON.parse(line.slice(7)); renderHero(); highlightModes(); } catch {} }
+  if (line.startsWith('STATUS ')) { try { status = JSON.parse(line.slice(7)); if (HAS_BLE && status.bleAddr && window.AndroidApp.bleAddress) window.AndroidApp.bleAddress(status.bleAddr); status.offset = status.epoch ? status.epoch - Math.floor(Date.now() / 1000) : null; keepClock(status); renderTimes(); renderHero(); highlightModes(); } catch {} }
   else logLine(line);
   pending = pending.filter(p => { if (p.re.test(line)) { clearTimeout(p.t); p.res(line); return false; } return true; });
 }
-const send = async text => { if (OVER_WIFI) { if (!sock || sock.readyState !== 1) throw new Error('not connected'); sock.send(text); } else await writer.write(new TextEncoder().encode(text + '\n')); };
-function request(text, re, ms = 3000) {
+/* via: which Wi-Fi-side link to use ('ws' or 'ble'); normally the one in use. USB ignores it. */
+const send = async (text, via = link) => {
+  if (!OVER_WIFI) return void await writer.write(new TextEncoder().encode(text + '\n'));
+  if (via === 'ble') { if (!bleUp || !window.AndroidApp.bleSend(text)) throw new Error('not connected'); return; }
+  if (!sock || sock.readyState !== 1) throw new Error('not connected'); sock.send(text);
+};
+function request(text, re, ms = 3000, via) {
+  if (via === 'ble' || (!via && link === 'ble')) ms = Math.max(ms, 6000);   // Bluetooth is slower for a whole schedule
   return new Promise(async (res, rej) => {
     const p = { re, res, t:setTimeout(() => { pending = pending.filter(x => x !== p); rej(new Error('timeout')); }, ms) };
     pending.push(p);
-    try { await send(text); } catch (e) { clearTimeout(p.t); pending = pending.filter(x => x !== p); rej(e); }
+    try { await send(text, via || link); } catch (e) { clearTimeout(p.t); pending = pending.filter(x => x !== p); rej(e); }
   });
 }
 async function onConnected() {
   if (isDirty()) say('You have changes that are not on the controller yet. Press “Send to controller” to keep them or “Revert” to load what the controller has.', 'bad', 9000);
   else await pullConfig(true);
-  await pushClock();
+  await syncClock();
+  if (!connected) return;   // dropped meanwhile; the reconnect runs this again
   clearInterval(pollTimer);
   pollTimer = setInterval(() => connected && send('STATUS').catch(() => {}), 1000);
   send('STATUS').catch(() => {});
@@ -677,7 +799,103 @@ async function pullConfig(quiet) {
     } else { deviceHasSchedule = false; cfg = blank(); savedJson = JSON.stringify(toDevice()); renderAll(); if (!quiet) say('The controller has no schedule yet. Fill one in and send it.'); }
   } catch { say('Could not read the schedule from the controller.', 'bad'); }
 }
-const pushClock = () => request('TIME ' + Math.floor(Date.now() / 1000), /^OK/).catch(() => {});
+let clockAt = 0;
+const pushClock = () => { clockAt = Date.now(); return request('TIME ' + Math.floor(Date.now() / 1000), /^OK/).catch(() => {}); };
+/* Clock direction. "push" (default, and always on a computer): this device sets the controller.
+   "pull" (Android app only): the controller sets this phone; the app can do that only in kiosk mode. */
+const HAS_PULL = !!(window.AndroidApp && window.AndroidApp.setPhoneTime);
+const clockMode = () => HAS_PULL && localStorage.getItem('clockMode') === 'pull' ? 'pull' : 'push';
+let pullNote = '';
+async function pullClock(manual) {
+  clockAt = Date.now();
+  const t0 = Date.now(); let r;
+  try { r = JSON.parse((await request('STATUS', /^STATUS /)).slice(7)); } catch { if (manual) say('Could not read the controller’s clock.', 'bad'); return false; }
+  if (!r.timeValid) { if (manual) say('The controller’s clock is not set, so there is nothing to copy.', 'bad'); return false; }
+  const ms = Math.round((r.epochMs || r.epoch * 1000 + 500) + (Date.now() - t0) / 2);   // half the round trip
+  const err = window.AndroidApp.setPhoneTime(ms);
+  if (err) { if (manual || err !== pullNote) say(err, 'bad'); pullNote = err; return false; }
+  pullNote = '';
+  if (manual) say('This phone’s clock now matches the controller.', 'ok');
+  return true;
+}
+/* On connect: copy the clock in the chosen direction. A controller with no time always gets this device's. */
+async function syncClock() {
+  if (clockMode() === 'pull' && await pullClock(false)) return;
+  if (clockMode() === 'pull' && status && status.timeValid) return;   // it has a time but the phone could not take it
+  await pushClock();
+}
+/* Keep the two clocks in step: if the controller lost its time (it restarted) give it ours; if they drift
+   apart by 2 s or more, copy again in the chosen direction (at most every 5 minutes). */
+function keepClock(s) {
+  if (!connected || !s) return;
+  const since = Date.now() - clockAt;
+  if (!s.timeValid && since > 10000) pushClock();
+  else if (s.timeValid && s.offset != null && Math.abs(s.offset) >= 2 && since > 300000) clockMode() === 'pull' ? pullClock(false) : pushClock();
+}
+function renderClockMode() {
+  $('clockModeRow').hidden = $('clockModeNote').hidden = $('pullClock').hidden = !HAS_PULL;
+  $('clockMode').value = clockMode();
+  $('clockModeNote').textContent = clockMode() === 'pull'
+    ? 'The controller’s clock is copied to this phone when it connects, and again if they drift apart. The phone’s automatic network time is turned off. If the controller has lost its time (after a power cut), this phone sets it instead.'
+    : 'This phone’s clock is copied to the controller when it connects, and again if they drift apart.';
+}
+$('clockMode').onchange = async () => {
+  localStorage.setItem('clockMode', $('clockMode').value);
+  if ($('clockMode').value === 'push' && window.AndroidApp.phoneAutoTime) window.AndroidApp.phoneAutoTime();   // back to the phone's own network time
+  renderClockMode();
+  if (connected) await syncClock();
+};
+$('pullClock').onclick = () => pullClock(true);
+renderClockMode();
+
+/* ===================== time check (Setup tab) ===================== */
+function renderTimes() {
+  const put = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  const d = new Date(), two = n => String(n).padStart(2, '0');
+  put('devTime', two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()));
+  put('devSecs', Math.floor(d / 1000) + ' s');
+  const s = connected ? status : null;
+  put('espTime', s && s.now ? s.now.slice(11, 19) : '–');
+  put('espSecs', s && s.epoch ? s.epoch + ' s' : '–');
+  put('timeDiff', !s ? 'The controller isn’t connected.' : !s.timeValid ? 'The controller’s clock is not set.' : s.offset == null ? 'Update the controller firmware to see its seconds.'
+    : Math.abs(s.offset) <= 1 ? 'In step (within 1 second).' : 'The controller is ' + Math.abs(s.offset) + ' seconds ' + (s.offset > 0 ? 'ahead of' : 'behind') + ' this device.');
+}
+setInterval(renderTimes, 250);
+
+/* ===================== connection card (Setup tab) ===================== */
+const known = { ap:'LathropLights', bleName:'LathropLights', bleAddr:'' };   // last names the controller reported
+function renderLinks() {
+  if (status) for (const k of Object.keys(known)) if (status[k]) known[k] = status[k];
+  const put = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  const row = (id, cls, text, stId) => { const e = $(id); e.classList.toggle('on', cls === 'on'); e.classList.toggle('standby', cls === 'standby'); put(stId, text); };
+  const usb = !OVER_WIFI;
+  $('lnkUsb').hidden = !usb;
+  put('connIntro', usb ? 'How this computer reaches the controller: a USB cable. Wi-Fi and Bluetooth are used by phones.'
+    : HAS_BLE ? 'How this phone reaches the controller. Wi-Fi is used when it works; Bluetooth stays ready as a backup and takes over when Wi-Fi drops.'
+    : 'How this device reaches the controller. The Android app also has a Bluetooth backup link.');
+  put('wifiName', 'Network: ' + known.ap);
+  put('bleName', 'Name: ' + known.bleName + (known.bleAddr ? ' · ' + known.bleAddr.toUpperCase() : ''));
+  const wifiOn = OVER_WIFI && link === 'ws' && connected;
+  const bleOn = HAS_BLE && link === 'ble' && connected, bleStandby = HAS_BLE && bleUp && !bleOn;
+  if (usb) {
+    row('lnkUsb', connected ? 'on' : '', connected ? 'Connected' : usbGranted ? 'Waiting for the controller…' : 'Not connected', 'usbState');
+    row('lnkWifi', '', 'Not used on a computer', 'wifiState');
+  } else row('lnkWifi', wifiOn ? 'on' : '', wifiOn ? 'Connected · in use' : bleOn ? 'Not connected · using Bluetooth' : 'Not connected', 'wifiState');
+  if (HAS_BLE) row('lnkBle', bleOn ? 'on' : bleStandby ? 'standby' : '', bleOn ? 'Connected · in use' : bleStandby ? 'Connected · standby' : (bleNote && !/ready/i.test(bleNote) ? bleNote.replace(/\.$/, '') : 'Not connected'), 'bleState');
+  else row('lnkBle', '', status && status.ble ? 'In use by another phone' : 'Only in the Android app', 'bleState');
+  const n = [usb && connected && 'USB', wifiOn && 'Wi-Fi', (bleOn || bleStandby) && 'Bluetooth'].filter(Boolean);
+  put('linkSummary', !n.length ? 'Not connected' : n.length === 2 ? 'Wi-Fi + Bluetooth' : n[0] + ' only');
+  // Controller health: how long it has run and why it last started tell a power problem from a radio one.
+  const s = connected ? status : null, up = s && s.uptime != null ? s.uptime : null;
+  const dur = t => t < 60 ? t + ' s' : t < 3600 ? Math.floor(t / 60) + ' min' : t < 86400 ? Math.floor(t / 3600) + ' h ' + Math.floor(t % 3600 / 60) + ' min' : Math.floor(t / 86400) + ' d ' + Math.floor(t % 86400 / 3600) + ' h';
+  const why = s && s.reset, bad = why === 'brownout' || why === 'crash' || /watchdog/.test(why || '');
+  put('ctrlNote', up == null ? '' : 'Controller running for ' + dur(up) + ' · last start: ' + why
+    + (s.channel ? ' · Wi-Fi channel ' + s.channel : '') + (s.stations != null ? ' · ' + s.stations + (s.stations === 1 ? ' device' : ' devices') + ' on its Wi-Fi' : '')
+    + (s.boots ? ' · started ' + s.boots + (s.boots === 1 ? ' time' : ' times') + (s.brownouts ? ', ' + s.brownouts + ' from weak power' : '') + (s.crashes ? ', ' + s.crashes + ' from faults' : '') : '')
+    + (why === 'brownout' ? '. The power supply sagged: use a stronger USB adapter (1 A or more) and a short cable.' : bad ? '. It restarted on its own; if this keeps happening, tell whoever maintains it.' : ''));
+  $('ctrlNote').classList.toggle('bad', !!bad);
+}
+setInterval(renderLinks, 500);
 
 /* ===================== hero ===================== */
 function buildWave() {
@@ -697,7 +915,7 @@ function renderHeroInner() {
   const set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
   if (!connected || !s) {
     set('heroEyebrow', 'Controller'); set('sLeft', '–'); set('sLeftUnit', ''); set('sPeriod', 'Not connected');
-    set('heroSub', OVER_WIFI ? 'Connecting to the controller over Wi-Fi…' : 'Plug in the controller with a USB data cable, then press Connect.');
+    set('heroSub', OVER_WIFI ? 'Connecting to the controller over Wi-Fi…' : usbGranted ? 'Plug in the controller with a USB data cable. It connects by itself.' : 'Plug in the controller with a USB data cable, then click “Choose USB port” at the top (only needed once).');
     set('sDay', '–'); set('sLetter', '–'); set('sNow', '–'); $('sLetterSw').style.background = 'transparent'; setProgress(null);
     $('clockBanner').hidden = true; return;
   }
@@ -798,8 +1016,8 @@ function firstProblem() {
 window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ===================== events ===================== */
-$('connectBtn').onclick = () => connected ? disconnect() : connect();
-$('setClock').onclick = $('setClockBanner').onclick = async () => { await pushClock(); say('Clock set from this computer.', 'ok'); };
+$('conn').onclick = pickPort;
+$('setClock').onclick = $('setClockBanner').onclick = async () => { await pushClock(); say('Controller clock set from this ' + (HAS_PULL ? 'phone' : 'device') + '.', 'ok'); };
 
 $('modes').addEventListener('click', async e => {
   const b = e.target.closest('.tile'); if (!b || !connected) return;
@@ -877,17 +1095,10 @@ $('fileIn').onchange = async e => {
   catch { say('That file is not a schedule.', 'bad'); }
   e.target.value = '';
 };
-if (OVER_WIFI) openSocket();
 if (window.AndroidApp && window.AndroidApp.exitKiosk) { $('kioskCard').hidden = false; $('exitKiosk').onclick = () => window.AndroidApp.exitKiosk(); }
 if (OVER_WIFI && !window.AndroidApp && /Android/i.test(navigator.userAgent)) $('appCard').hidden = false;   // offer the app from the controller itself
 if ('serviceWorker' in navigator && window.isSecureContext && OVER_WIFI) navigator.serviceWorker.register('/sw.js').catch(() => {});
-if (OVER_WIFI) {} else if ('serial' in navigator) {
-  navigator.serial.addEventListener?.('disconnect', () => {});
-  navigator.serial.getPorts?.().then(ps => {   // reconnect automatically to a previously approved controller
-    const c = ps.filter(p => { try { return VENDORS.includes(p.getInfo().usbVendorId); } catch { return false; } });
-    if (c.length === 1) openPort(c[0]);
-  }).catch(() => {});
-}
+setConn(false); renderHero(); autoConnect();
 
 /* ===================== room: model store (IndexedDB) ===================== */
 const idb = (mode, fn) => new Promise((res, rej) => {
@@ -1285,7 +1496,7 @@ function onLightClick(e) {
   else if (e.target.closest('.ltest')) testLight(l);
 }
 async function testLight(l) {
-  if (!connected) return say('Connect to the controller first.', 'bad');
+  if (!connected) return say('The controller isn’t connected yet.', 'bad');
   try {
     const r = await request(`LIGHT ${l.id} FFFFFF`, /^(OK|ERR)/, 3000);
     if (r.startsWith('OK')) { testing[l.id] = true; say(`${l.name} is on for two seconds.`, 'ok', 2200); setTimeout(() => { delete testing[l.id]; send(`LIGHT ${l.id} 000000`).catch(() => {}); }, 2000); }

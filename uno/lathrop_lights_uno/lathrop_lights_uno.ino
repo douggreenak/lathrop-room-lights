@@ -11,8 +11,9 @@
 //    that are drawn on top of the current scene. When the list is full the oldest one is dropped.
 //  * Pins. The Uno has D0..D13 and A0..A5 only. All 7 strip pins (2, 4, 6, 8, 9, 11, 13) exist, so the strip
 //    wiring does not change. The Mega-only pins 22, 26, 27, 32, 33, 38, 39, 44, 45, 50, 51 (outputs of unknown
-//    purpose) and A6/A8/A10 (sound inputs, modes k, l, m, not rebuilt) do not exist here and are left out.
-//    If something is wired to those outputs it will NOT work on an Uno.
+//    purpose) do not exist here and are left out. If something is wired to those outputs it will NOT work on an Uno.
+//    Moved pins (rewire these): Mega A6 -> Uno A0, Mega A8 -> Uno A1, Mega A10 -> Uno A2 (sound inputs, modes
+//    k, l, m, not rebuilt, so they are only set as inputs), and the buzzer, Mega D24 -> Uno D7 (beeps on each mode change).
 //  * Serial is still pin 0 (RX) at 9600: unplug the USB cable while the ESP32 TX wire is on pin 0.
 //
 #include <Adafruit_NeoPixel.h>
@@ -24,6 +25,9 @@ const uint8_t  N = 120;               // pixels per strip (the 119-pixel strip s
 
 Adafruit_NeoPixel px(N, PINS[0], NEO_GRB + NEO_KHZ800);   // the one shared buffer
 static uint8_t activePin = PINS[0];
+
+const uint8_t SOUND_PINS[3] = {A0, A1, A2};   // were Mega A6, A8, A10
+const uint8_t BUZZER_PIN = 7;                 // was Mega D24: beeps when the mode changes
 
 const uint32_t RED = 0xFF0000, GREEN = 0x00FF00, BLUE = 0x0000FF, WHITE = 0xFFFFFF;
 const uint32_t PURPLE = 0xFF00B4, AMBER = 0xFFB400;
@@ -233,6 +237,8 @@ static void runMode(char m) {
 void setup() {
   Serial.begin(9600);
   for (uint8_t s = 0; s < NSTRIPS; s++) { pinMode(PINS[s], OUTPUT); digitalWrite(PINS[s], LOW); }
+  for (uint8_t i = 0; i < 3; i++) pinMode(SOUND_PINS[i], INPUT);
+  pinMode(BUZZER_PIN, OUTPUT); digitalWrite(BUZZER_PIN, LOW);
   px.begin();
   px.clear();
   for (uint8_t s = 0; s < NSTRIPS; s++) sendToStrip(s);   // all dark
@@ -242,6 +248,7 @@ void loop() {
   if (!Serial.available()) { flushDirty(); return; }
   char m = Serial.peek();
   if (m == 'L') { Serial.read(); handleLightLine(); return; }
+  tone(BUZZER_PIN, 2000, 50);            // 50 ms beep (non-blocking; works with active or passive buzzers)
   Serial.println(F("Next Mode Activated"));
   m = Serial.read();
   Serial.print(F("Received: "));

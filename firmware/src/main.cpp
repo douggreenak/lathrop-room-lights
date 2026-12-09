@@ -1,6 +1,7 @@
 // Lathrop Room Lights: runs the bell schedule standalone and drives the lights.
 // Configure from the web page: over Wi-Fi (phone joins the LathropLights network, opens http://192.168.4.1/)
-// or over USB from a computer using Chrome's Web Serial. Both speak the same line protocol.
+// or over USB from a computer using Chrome's Web Serial. The phone app also has a Bluetooth (BLE) backup link
+// for when Wi-Fi drops. All three speak the same line protocol.
 #include <Arduino.h>
 #include <LittleFS.h>
 #include <ArduinoJson.h>
@@ -13,7 +14,13 @@
 #include <string>
 #include "core.h"
 #include "lights.h"
-#include "secrets.h"   // WIFI_SSID / WIFI_PASS (not in git; copy secrets.example.h)
+#include "ble_link.h"
+#include <esp_system.h>
+#include <esp_task_wdt.h>
+#include <Preferences.h>
+#if __has_include("secrets.h")
+#include "secrets.h"   // optional: AP_PASS (not in git; see secrets.example.h)
+#endif
 #include "web_page.h"  // the web page, gzipped (generated from ../web/index.html by embed_web.py)
 
 // The controller makes its own Wi-Fi network so a phone can open the page with no cable.
@@ -23,6 +30,12 @@
 #endif
 #ifndef AP_PASS
 #define AP_PASS nullptr   // open network
+#endif
+// The controller never joins another network (the school Wi-Fi): doing so makes its one radio leave its own
+// channel to search, which drops phones and hides LathropLights. Its clock is set by the phone or computer
+// each time one connects (and kept in step while it stays connected).
+#ifndef AP_CHANNEL
+#define AP_CHANNEL 1
 #endif
 
 static const char* CONFIG_PATH = "/config.json";
@@ -149,6 +162,37 @@ static String activeDayName(const struct tm& t) {
   return dayOverride.length() ? dayOverride : cfg.week[t.tm_wday];
 }
 
+static const char* resetReason() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON:  return "power on";
+    case ESP_RST_EXT:      return "reset button";
+    case ESP_RST_SW:       return "software restart";
+    case ESP_RST_PANIC:    return "crash";
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:      return "watchdog (froze)";
+    case ESP_RST_BROWNOUT: return "brownout";
+    case ESP_RST_DEEPSLEEP:return "wake from sleep";
+    default:               return "unknown";
+  }
+}
+
+// Restart counts kept in flash (they survive power cuts and reflashing): a growing "brownouts" count means
+// the power supply is too weak; "crashes" means a firmware fault or a freeze caught by the watchdog.
+static uint32_t bootCount = 0, brownouts = 0, crashes = 0;
+static void countBoot() {
+  Preferences p;
+  if (!p.begin("health", false)) return;
+  bootCount = p.getUInt("boots", 0) + 1; p.putUInt("boots", bootCount);
+  brownouts = p.getUInt("brownouts", 0); crashes = p.getUInt("crashes", 0);
+  switch (esp_reset_reason()) {
+    case ESP_RST_BROWNOUT: p.putUInt("brownouts", ++brownouts); break;
+    case ESP_RST_PANIC: case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: p.putUInt("crashes", ++crashes); break;
+    default: break;
+  }
+  p.end();
+}
+
 static void printStatus() {
   struct tm t;
   JsonDocument d;
@@ -156,16 +200,27 @@ static void printStatus() {
   d["perLight"] = cfg.perLight;
   d["lights"] = (int)cfg.lights.size();
   d["timeValid"] = timeValid;
-  d["wifi"] = WiFi.status() == WL_CONNECTED;
-  d["wifiStatus"] = (int)WiFi.status();   // 3 = connected, 1 = network not found, 4 = wrong password/failed
-  if (WiFi.status() == WL_CONNECTED) d["ip"] = WiFi.localIP().toString();
-  d["ap"] = AP_SSID;
+  d["ap"] = AP_SSID;                      // the controller's own Wi-Fi network (phones join this)
+  d["channel"] = WiFi.channel();
+  d["stations"] = WiFi.softAPgetStationNum();   // devices joined to LathropLights right now
+  d["uptime"] = (uint32_t)(millis() / 1000);    // seconds since the controller started
+  d["reset"] = resetReason();                   // why it last started (a "brownout" means the power supply sagged)
+  d["heap"] = (uint32_t)ESP.getFreeHeap();
+  d["boots"] = bootCount;                       // starts counted so far (every power-on and restart)
+  d["brownouts"] = brownouts;
+  d["crashes"] = crashes;
+  d["bleName"] = AP_SSID;                 // its Bluetooth name (see blelink::begin)
+  d["ble"] = blelink::isConnected();
+  d["bleAddr"] = NimBLEDevice::getAddress().toString().c_str();   // lets the phone app connect without searching
   d["mode"] = String(cfg.mode);
   d["letter"] = String(lastLetter ? lastLetter : '-');
   if (localNow(t)) {
     char buf[32];
     strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", &t);
     d["now"] = buf;
+    d["epoch"] = (uint32_t)time(nullptr);   // seconds since 1970 (UTC), for the page's time check
+    struct timeval tv; gettimeofday(&tv, nullptr);
+    d["epochMs"] = (uint64_t)tv.tv_sec * 1000ULL + tv.tv_usec / 1000;   // the same in milliseconds (a phone can copy it)
     String day = activeDayName(t);
     d["day"] = day;
     d["dayOverride"] = dayOverride.length() > 0;
@@ -205,16 +260,6 @@ static void handleLine(String line) {
     if (!saveConfigText(line.substring(4))) { out->println("ERR could not save to flash"); return; }
     cfg = c;
     applyTz();
-    out->println("OK");
-    return;
-  }
-  if (line == "WIFISCAN") {   // list the networks the ESP32 can hear (for troubleshooting)
-    WiFi.disconnect();
-    delay(200);
-    int n = WiFi.scanNetworks();
-    out->printf("scan result %d\n", n);
-    for (int i = 0; i < n; i++) out->printf("NET %s ch%d rssi%d enc%d\n", WiFi.SSID(i).c_str(), WiFi.channel(i), WiFi.RSSI(i), (int)WiFi.encryptionType(i));
-    WiFi.begin(WIFI_SSID, WIFI_PASS);
     out->println("OK");
     return;
   }
@@ -266,16 +311,22 @@ static void handleLine(String line) {
 
 void setup() {
   Serial.begin(115200);
+  countBoot();
+  // Freeze watchdog: if loop() stops running for 20 s, restart (the schedule and settings are kept).
+  esp_task_wdt_config_t wdt = { .timeout_ms = 20000, .idle_core_mask = 0, .trigger_panic = true };
+  if (esp_task_wdt_reconfigure(&wdt) != ESP_OK) esp_task_wdt_init(&wdt);
+  esp_task_wdt_add(nullptr);
   LittleFS.begin(true);
   loadConfig();
   applyTz();
   lightsBegin();
-  // The time comes from the network (NTP) over Wi-Fi. Until it arrives the schedule stays idle;
-  // opening the web page also sets it (TIME command).
-  WiFi.mode(WIFI_AP_STA);       // own network for the phone + (optionally) the school network for NTP
-  WiFi.softAP(AP_SSID, AP_PASS);
-  WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  // The time comes from the phone or computer (TIME command each time the page connects). Until then the
+  // schedule stays idle.
+  WiFi.mode(WIFI_AP);           // only its own network: the radio stays on one channel
+  WiFi.softAP(AP_SSID, AP_PASS, AP_CHANNEL);
+  // Lower transmit power: plenty for one room, and much smaller current spikes, so a modest USB adapter does
+  // not sag (a sag restarts the board: a "brownout"). Raise it if phones across the room lose the network.
+  WiFi.setTxPower(WIFI_POWER_13dBm);
 
   for (const WebAsset& a : WEB_ASSETS) {   // the page, manifest, service worker and icons (see embed_web.py)
     const WebAsset* p = &a;
@@ -291,6 +342,7 @@ void setup() {
     http.send(302, "text/plain", "");
   });
   http.begin();
+  blelink::begin(AP_SSID);      // the Bluetooth name matches the Wi-Fi name: LathropLights
   ws.begin();
   ws.onEvent([](uint8_t num, WStype_t type, uint8_t* payload, size_t len) {
     if (type != WStype_TEXT) return;
@@ -304,6 +356,7 @@ void setup() {
 }
 
 void loop() {
+  esp_task_wdt_reset();
   http.handleClient();
   ws.loop();
   static String buf;
@@ -312,19 +365,16 @@ void loop() {
     if (ch == '\n') { handleLine(buf); buf = ""; }
     else if (buf.length() < 16384) buf += ch;
   }
-
-  // Start (or keep) NTP once Wi-Fi is up; the SNTP client then re-syncs by itself every hour.
-  static uint32_t lastNet = 0;
-  static bool ntpStarted = false;
-  if (millis() - lastNet >= 2000) {
-    lastNet = millis();
-    if (WiFi.status() == WL_CONNECTED) {
-      if (!ntpStarted) { configTzTime(cfg.tz.c_str(), "pool.ntp.org", "time.google.com", "time.nist.gov"); ntpStarted = true; }
-      if (time(nullptr) > 1700000000) timeValid = true;
-    } else if (millis() > 20000 && (millis() / 2000) % 15 == 0) {
-      WiFi.reconnect();   // belt and braces: retry every ~30 s while offline
-    }
+  // Bluetooth: run each complete line from the phone, and send the reply back the same way.
+  String bl;
+  while (blelink::nextLine(bl)) {
+    BufPrint reply;
+    out = &reply;
+    handleLine(bl);
+    out = &Serial;
+    blelink::send(reply.s);
   }
+  blelink::poll();
 
   static uint32_t lastTick = 0;
   if (millis() - lastTick >= 250) {

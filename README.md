@@ -59,11 +59,11 @@ Notes:
 
 ## Using the web page
 1. Open `web/index.html` in Chrome or Edge (double-click the file, or open it from a USB stick).
-2. Plug the ESP32 into the computer and press **Connect**. Pick the port.
+2. Plug the ESP32 into the computer. The first time only, click **Choose USB port** at the top and pick it. After that the page connects and reconnects by itself (over the controller's Wi-Fi there is nothing to click).
 3. The page sets the device clock from the computer's time every time it connects.
 4. Edit schedules, then press **Send schedule to device**. Use **Save to file** to keep a backup.
 
-If **Connect** does nothing, the school may have disabled Web Serial in Chrome. Test with <https://googlechromelabs.github.io/serial-terminal/>.
+If **Choose USB port** does nothing, the school may have disabled Web Serial in Chrome. Test with <https://googlechromelabs.github.io/serial-terminal/>.
 
 ## 3D room and per-light mapping (Room tab)
 1. **Make the model from a video (one time, on your Mac).** Film the room slowly with a phone: walk a loop along the walls, then a second loop nearer the middle, pointing at walls, floor and ceiling, with plenty of overlap, steady light, and no fast turns. One to three minutes. Then:
@@ -85,6 +85,13 @@ Per-light control: **Test** turns one light on for two seconds. It only works wh
 
 The light colors shown in the 3D view follow the current mode. The two-color modes (Normal, No Pass, Purple) show as warm white, because this page avoids pink and purple.
 
+## Phone app: Wi-Fi with a Bluetooth backup
+The Android app (`android/`) carries its own copy of the control page, so it opens even with no link. It talks to the controller over its Wi-Fi network (`LathropLights`) and also keeps a Bluetooth (BLE) link to it in the background. If Wi-Fi drops, the page moves to Bluetooth at once (the status pill reads **Connected · Bluetooth**), keeping unsaved edits; it moves back when Wi-Fi returns. The full-screen "Can't reach the controller" help appears only when neither link has worked for about 12 seconds.
+- Bluetooth needs firmware with BLE (this version) and Bluetooth on in the phone. In kiosk mode the app grants itself the Bluetooth permissions and turns Bluetooth on; otherwise Android asks once.
+- The BLE link has no PIN, like the Wi-Fi network. Only one phone can use it at a time.
+- After the first Wi-Fi connection the app remembers the controller's Bluetooth address, so later it connects directly (on Android 11 and older that also avoids needing Location on).
+- Build order: `android/build.sh` first (it bundles `web/index.html`), then the firmware (it embeds the APK).
+
 ## Flashing the ESP32 (no build needed)
 The compiled firmware is in `firmware/prebuilt/`. With the ESP32 plugged in (data cable; CP2102 boards need the Silicon Labs driver approved in System Settings):
 ```
@@ -92,6 +99,7 @@ cd firmware/prebuilt
 ./flash.sh
 ```
 It finds the port, installs esptool on first run, and flashes. If it says "Connecting..." for a long time, hold the BOOT button on the board.
+It first reads the schedule off the controller and puts it back after flashing (kept as `schedule-backup-*.json`), because the Bluetooth firmware uses a different partition table (`min_spiffs`: 1.9 MB app, 128 KB for the schedule), which moves where the schedule is stored.
 To rebuild from source instead: `pip install platformio && cd firmware && pio run -t upload` (the first build downloads about 1 GB).
 
 ## Tests (no hardware)
@@ -100,7 +108,7 @@ To rebuild from source instead: `pip install platformio && cd firmware && pio ru
 - Video tool pieces that do not need COLMAP: `python3 tools/test_scan_room.py`
 
 ## Serial protocol (115200, newline-terminated)
-`PING`, `STATUS`, `GET`, `SET <json>`, `TIME <unix-seconds>`, `MODE <letter>`, `DAY <name|auto>`, `LIGHT <id> <RRGGBB>` (firmware 2+, needs `room.perLight`). The config JSON has a `room` section: `perLight`, `units`, `outputs[{id,name,data,clock}]`, `lights[{id,name,x,y,z,out,start,count}]` (x, y, z in meters, y up).
+Same commands over USB, the WebSocket (port 81) and Bluetooth (BLE service `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`, write lines to `…0002`, replies are notified on `…0003`; long lines go in pieces). `PING`, `STATUS`, `GET`, `SET <json>`, `TIME <unix-seconds>`, `MODE <letter>`, `DAY <name|auto>`, `LIGHT <id> <RRGGBB>` (firmware 2+, needs `room.perLight`). The config JSON has a `room` section: `perLight`, `units`, `outputs[{id,name,data,clock}]`, `lights[{id,name,x,y,z,out,start,count}]` (x, y, z in meters, y up).
 
 ## Recovered original Arduino program
 `recovered/` holds the Mega's flash read-out and notes (`FINDINGS.md`):
@@ -109,7 +117,6 @@ To rebuild from source instead: `pip install platformio && cd firmware && pio ru
 - `mega_flash.hex` is the complete raw read, bootloader included. Keep it as an archive; do not write it back through the bootloader.
 
 ## Still open
-- Period times for each day type (the old Google Docs were not recoverable from the files).
 - Animation modes in the Mega (rainbow, Lathrop, Christmas, snow, fire, rain) were not decoded; they keep working because the Mega is unchanged.
 - Sound modes (k, l, m): unknown whether any hardware still uses them.
 - Wall buttons: not yet built.
@@ -122,7 +129,8 @@ tools/mac/RoomLive    Mac live view for the cable stream (USB via usbmuxd)
 tools/ios/RoomCapture iPhone capture app (ARKit poses, LiDAR depth if present)
 tools/scan_room.py    video or phone capture -> colored 3D model (Mac: Object Capture via tools/mac/roomscan; else COLMAP)
 mega/lathrop_lights/  Mega program rebuilt from the original (all modes except the sound-reactive k, l, m) plus per-light control
-firmware/src/         ESP32 firmware (PlatformIO, Arduino framework)
+firmware/src/         ESP32 firmware (PlatformIO, Arduino framework; ble_link.h = Bluetooth link)
+android/              phone app: kiosk WebView + Bluetooth backup link (BleLink.java)
 firmware/test/        schedule-logic unit tests
 firmware/prebuilt/    compiled firmware + flash.sh
 recovered/            program read back from the original Arduino Mega
@@ -130,6 +138,7 @@ docs/screenshots/     images used above
 ```
 
 ## Status
+The Bluetooth backup link is built and tested in simulation only: the firmware compiles (Wi-Fi + BLE), the APK builds, and the page's Wi-Fi/Bluetooth switching passes its headless test against a simulated controller and app bridge. It has not yet run between a real phone and the ESP32.
 Built and tested in simulation only. The video-to-3D step (the COLMAP fallback and the per-light Mega template have not been run. The Mac program `tools/mac/roomscan` (`main.swift`, `select.swift`) compiles and ran end to end on an Apple M5 with synthetic footage only: it has not been tried on a real room video. The iPhone app compiles for the simulator but has never run on a phone (ARKit and LiDAR need a real device), and its pose fit is only checked against synthetic data. The cable stream (phone listener, usbmuxd link, Room Live window) was tested only against `tools/mock_phone.py` replaying a real capture; the usbmuxd connect call has not run against a real phone, and it reports how many frames Object Capture aligned so you can tell a bad capture. The frame picking and PLY writing are tested. The prebuilt firmware in `firmware/prebuilt/` is from before per-light support; rebuild it (`pio run`) to get the `LIGHT` command. Until then the Room tab still works and saves its layout, but **Test** reports that the firmware is too old. The firmware compiles and the schedule logic and web page pass their tests, but the ESP32 has been flashed and answers over USB, but the Mega program is compiled only (never run on the Mega), and the Wi-Fi time sync has not connected yet.
 
 ## License
