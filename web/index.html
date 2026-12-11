@@ -303,6 +303,75 @@ button, .tile, .fchip, .tab, summary, label.switch { touch-action:manipulation; 
 @media (display-mode: standalone) { .bar { background:var(--surface); } }
 @media (max-width:720px) and (orientation:landscape) { body { padding-bottom:calc(90px + env(safe-area-inset-bottom)); } .tab { height:38px; } }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition-duration:.01ms !important; } }
+
+/* ===== calendar, library, editor sheet ===== */
+html,body { max-width:100vw; overflow-x:hidden; } @supports (overflow:clip) { html,body { overflow-x:clip; } }
+.row .field[style] { min-width:0 !important; flex:1 1 200px; }
+.calhead { display:flex; align-items:center; gap:4px; } .calhead h2 { flex:1; text-align:center; font-size:18px; font-weight:700; }
+.calgrid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
+.calgrid .dh { text-align:center; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--on-surface-variant); padding:2px 0; }
+.cell { position:relative; min-height:50px; padding:3px 2px 2px; border-radius:10px; background:color-mix(in srgb,var(--dc,var(--outline)) 18%,var(--sc-high)); display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:0; overflow:hidden; line-height:1.1; }
+.cell .n { font-size:14px; font-weight:600; } .cell .l { font-size:10px; font-weight:600; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--on-surface-variant); }
+.cell::after { content:""; position:absolute; left:0; right:0; bottom:0; height:3px; background:var(--dc,transparent); }
+.cell.out { opacity:.4; } .cell.none { background:var(--sc-high); } .cell.none .l { opacity:.7; }
+.cell.today { outline:2px solid var(--primary); outline-offset:-2px; }
+.cell.set::before { content:""; position:absolute; top:4px; right:4px; width:6px; height:6px; border-radius:50%; background:var(--on-surface); }
+.cell:active { transform:scale(.94); }
+.library { display:grid; gap:6px; }
+.lib { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; text-align:left; padding:8px 12px; border-radius:var(--r-md); background:var(--sc-high); width:100%; }
+.lib .dot { width:12px; height:12px; border-radius:50%; background:var(--dc); } .lib b { display:block; font-size:15px; } .lib small { display:block; color:var(--on-surface-variant); font-size:12px; }
+dialog.sheet { padding:0; width:min(560px,100%); max-width:100%; max-height:100%; height:min(720px,100%); border-radius:var(--r-xl); overflow:hidden; }
+.sheet-in { display:flex; flex-direction:column; height:100%; } .sheet-head { display:flex; align-items:center; gap:2px; padding:6px 8px; background:var(--sc-highest); }
+.sheet-head h3 { flex:1; font-size:18px; margin:0; padding:0 6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sheet-body { flex:1; overflow-y:auto; padding:10px 12px 16px; display:grid; align-content:start; gap:10px; }
+.scrollx { flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px; } .scrollx .fchip { flex:none; }
+.edrow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; } .edrow > .hint { width:92px; font-size:13px; }
+.edrow .fchip { height:34px; padding:0 12px; font-size:13px; } .dows .fchip { padding:0; width:40px; justify-content:center; }
+.nudge .btn { min-width:72px; }
+html.app .tabs { padding-bottom:calc(10px + env(safe-area-inset-bottom)); }
+@media (max-width:720px) {
+  .bar { padding-top:calc(6px + env(safe-area-inset-top)); padding-bottom:6px; } .brand h1 { font-size:17px; } .conn { padding:4px 10px; }
+  main { padding-top:2px; gap:8px; } .view { gap:8px; }
+  .hero { padding:10px 14px 8px; gap:6px; border-radius:var(--r-xl) var(--r-xl) var(--r-xl) var(--r-sm); } .hero-main { gap:12px; } .count #sLeft { font-size:clamp(40px,12vw,56px); }
+  .hero-text h2 { font-size:20px; } .hero-text p { font-size:13px; line-height:1.3; } .wave { height:14px; } .chip { height:24px; font-size:12px; padding:0 8px; }
+  .card { padding:10px 12px; gap:8px; border-radius:var(--r-md); } .sec-head h2 { font-size:16px; } .sec-head p { font-size:12px; line-height:1.3; }
+  .btn { height:38px; min-height:38px; padding:0 14px; font-size:14px; } .iconbtn { width:38px; height:38px; min-height:0; }
+  .group-label { font-size:10px; margin:0; } .tiles { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; } .tiles.wide { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tile { display:flex; flex-direction:column; align-items:center; text-align:center; gap:3px; padding:6px 4px; min-height:54px; border-radius:var(--r-sm); }
+  .tile .sw { width:24px; height:24px; } .tile .nm { font-size:12px; } .tile .sub { display:none; } .tiles.wide .tile { flex-direction:row; justify-content:center; padding:6px 8px; min-height:44px; } .tiles.wide .tile .nm { font-size:13px; }
+  .tile[aria-pressed=true]::after { top:2px; right:2px; width:14px; height:14px; -webkit-mask-size:14px; mask-size:14px; }
+  #modes > div[style] { height:2px !important; }
+  .fchip { height:32px; padding:0 12px; font-size:13px; } .fchips { gap:5px; }
+  .links { gap:5px; } .link { padding:6px 10px; gap:2px 10px; border-radius:12px; } .link .hint { font-size:12px; }
+  .times .t { font-size:20px; } .times { gap:6px 24px; } .hint { font-size:12px; }
+  .field input, .field select, .field input[type=time] { height:42px; padding:16px 10px 1px; font-size:15px; } .field label { top:3px; font-size:10px; }
+  .tabs { padding-top:2px; padding-bottom:calc(2px + env(safe-area-inset-bottom)); } .tab { height:38px; font-size:13px; } html.app .tabs { padding-bottom:calc(10px + env(safe-area-inset-bottom)); }
+  body { padding-bottom:calc(76px + env(safe-area-inset-bottom)); } html.app body { padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+  .savebar { bottom:calc(52px + env(safe-area-inset-bottom)); padding:4px 4px 4px 12px; font-size:13px; } html.app .savebar { bottom:calc(60px + env(safe-area-inset-bottom)); }
+  details { padding:2px 12px; border-radius:var(--r-md); } summary { padding:6px 0; font-size:14px; }
+  .week { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; } .dcell { padding:4px; } .dcell b { font-size:11px; } .dcell select { height:32px; font-size:12px; padding:0 4px; }
+  .prow { grid-template-columns:minmax(0,1fr) 84px 84px 34px; gap:5px; padding:6px; border-radius:var(--r-md); } .prow .f-name { grid-column:auto; } .prow .iconbtn { grid-column:auto; grid-row:auto; margin-top:2px; }
+  .field input[type=time] { padding-left:8px; padding-right:2px; font-size:14px; }
+  .cell { min-height:46px; } dialog.sheet { border-radius:0; height:100%; } dialog { padding:18px; } dialog h3 { font-size:20px; }
+}
+@media (max-width:339px) { .prow { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 38px; } .prow .f-name { grid-column:1/3; } .prow .iconbtn { grid-column:3; grid-row:1; } }
+
+/* modern switches, no focus outlines on taps, no corner checkmark on tiles */
+.switch input[type=checkbox] { -webkit-appearance:none; appearance:none; width:46px; height:28px; margin:0; border-radius:14px; background:var(--sc-highest); border:2px solid var(--outline); position:relative; flex:none; cursor:pointer; transition:background .25s,border-color .25s; }
+.switch input[type=checkbox]::after { content:""; position:absolute; top:5px; left:5px; width:14px; height:14px; border-radius:50%; background:var(--outline); transition:transform .3s var(--spring),width .2s,height .2s,top .2s,left .2s,background .2s; }
+.switch input[type=checkbox]:checked { background:var(--primary); border-color:var(--primary); }
+.switch input[type=checkbox]:checked::after { background:var(--on-primary); width:20px; height:20px; top:2px; left:2px; transform:translateX(18px); }
+.switch { align-items:center; justify-content:space-between; flex-direction:row-reverse; padding:2px 0; } .switch > span { flex:1; }
+.tile[aria-pressed=true]::after { display:none !important; }
+button:focus-visible, .tab:focus-visible, .tile:focus-visible, .fchip:focus-visible, .cell:focus-visible, .lib:focus-visible, .iconbtn:focus-visible, .btn:focus-visible, summary:focus-visible, .conn:focus-visible { outline:none; }
+button:focus { outline:none; }
+
+.stepper { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:6px; background:var(--sc-high); border-radius:999px; padding:6px; }
+.stepmid { display:flex; flex-direction:column; align-items:center; line-height:1.15; min-width:0; } .stepmid .t { font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; } .stepmid .hint { font-size:12px; text-align:center; }
+.step { display:inline-flex; align-items:center; justify-content:center; gap:4px; height:52px; min-width:76px; padding:0 16px; border-radius:26px; background:var(--secondary-container); color:var(--on-secondary-container); font-weight:700; font-size:15px; transition:transform .25s var(--spring),border-radius .3s var(--spring),background .2s; touch-action:manipulation; }
+.step:active:not(:disabled) { transform:scale(.9); border-radius:16px; background:var(--primary); color:var(--on-primary); }
+.step:disabled { opacity:.4; }
+@media (max-width:720px) { .step { height:46px; min-width:68px; } .stepmid .t { font-size:22px; } }
 </style>
 </head>
 <body>
@@ -416,21 +485,25 @@ button, .tile, .fchip, .tab, summary, label.switch { touch-action:manipulation; 
 
   <!-- ========== SCHEDULES ========== -->
   <section class="view" id="view-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden>
-    <div class="card">
-      <div class="sec-head"><h2>Weekly pattern</h2><p>Which schedule runs on each weekday.</p></div>
-      <div class="week" id="week"></div>
-    </div>
-
-    <div class="card">
-      <div class="sec-head"><h2>Periods</h2><p>Times use a 24-hour clock behind the scenes (1:30 PM is 13:30). Periods can’t overlap.</p></div>
-      <div class="fchips" id="dayChips"></div>
-      <div id="periods" style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px"></div>
-      <div class="row">
-        <button class="btn tonal" id="addPeriod"><svg class="i" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Add period</button>
-        <span class="grow"></span>
-        <button class="btn text danger" id="delDay"><svg class="i" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>Delete this day type</button>
+    <div class="card cal">
+      <div class="calhead">
+        <button class="iconbtn" id="calPrev" aria-label="Previous month"><svg class="i" viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button>
+        <h2 id="calTitle">–</h2>
+        <button class="iconbtn" id="calNext" aria-label="Next month"><svg class="i" viewBox="0 0 24 24"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg></button>
+        <button class="btn text" id="calToday">Today</button>
       </div>
+      <div class="calgrid" id="calGrid"></div>
+      <p class="hint" id="calHint">Tap a date to change what runs that day (an early out, a day off). Dates you changed have a dot.</p>
     </div>
+    <div class="card">
+      <div class="sec-head"><div class="row"><h2>Saved schedules</h2><span class="grow"></span><button class="btn tonal" id="newDayBtn2"><svg class="i" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>New</button></div>
+        <p>Keep schedules like “EarlyOut” here and put them on any date. Tap one to edit it.</p></div>
+      <div id="library" class="library"></div>
+    </div>
+    <details id="weekDet"><summary>Weekly pattern</summary>
+      <p class="hint" style="margin-bottom:8px">Which schedule runs on each weekday, unless a date above says otherwise.</p>
+      <div class="week" id="week"></div>
+    </details>
   </section>
 
   <!-- ========== SETUP ========== -->
@@ -463,6 +536,12 @@ button, .tile, .fchip, .tab, summary, label.switch { touch-action:manipulation; 
         <div><b>Controller (ESP32)</b><span class="t" id="espTime">–</span><span class="hint" id="espSecs">–</span></div>
       </div>
       <p class="hint" id="timeDiff"></p>
+      <div class="stepper" id="nudge">
+        <button class="step" id="nudgeDn" aria-label="Back one second" disabled><svg class="i" viewBox="0 0 24 24"><path d="M19 13H5v-2h14z"/></svg><span>1 s</span></button>
+        <div class="stepmid"><span class="t" id="nudgeTime">–</span><span class="hint" id="nudgeNote">Nudge clock</span></div>
+        <button class="step" id="nudgeUp" aria-label="Forward one second" disabled><svg class="i" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg><span>1 s</span></button>
+      </div>
+      <button class="btn text" id="nudgeReset" hidden style="justify-self:center">Clear nudge</button>
     </div>
     <div class="card">
       <div class="sec-head"><h2>Time zone</h2><p>Controls daylight saving time. Alaska is the default.</p></div>
@@ -470,6 +549,11 @@ button, .tile, .fchip, .tab, summary, label.switch { touch-action:manipulation; 
         <div class="field" style="min-width:260px"><select id="tzPick"></select><label for="tzPick">Time zone</label></div>
         <div class="field" id="tzCustomWrap" style="min-width:280px" hidden><input id="tz" spellcheck="false" autocomplete="off"><label for="tz">Custom rule (POSIX)</label></div>
       </div>
+    </div>
+    <div class="card" id="tabsCard">
+      <div class="sec-head"><h2>Tabs</h2><p>Hide tabs you don’t use on this device. Control and Setup always stay.</p></div>
+      <label class="switch" for="tgRoom"><input type="checkbox" id="tgRoom" checked><span><b>Room</b></span></label>
+      <label class="switch" for="tgSchedule"><input type="checkbox" id="tgSchedule" checked><span><b>Schedules</b></span></label>
     </div>
     <div class="card">
       <div class="sec-head"><h2>Backup</h2><p>Keep a copy of the schedules in a file, or load one back in.</p></div>
@@ -479,12 +563,16 @@ button, .tile, .fchip, .tab, summary, label.switch { touch-action:manipulation; 
         <input type="file" id="fileIn" accept="application/json" hidden>
       </div>
     </div>
+    <div class="card" id="updCard" hidden>
+      <div class="sec-head"><h2>App update</h2><p id="updNote">Gets the newest app from the controller (join its Wi-Fi first).</p></div>
+      <div class="row"><button class="btn tonal" id="updCheck">Check for update</button><button class="btn filled" id="updGo" hidden>Update now</button></div>
+    </div>
     <div class="card" id="appCard" hidden>
       <div class="sec-head"><h2>Android app</h2><p>Full-screen version with no status or navigation bar. Download it here, open the file, and allow “install unknown apps” if Android asks.</p></div>
       <div class="row"><a class="btn tonal" href="/RoomLights.apk" download style="text-decoration:none">Download Room Lights.apk</a></div>
     </div>
     <div class="card" id="kioskCard" hidden>
-      <div class="sec-head"><h2>This phone</h2><p>If something breaks, this turns off kiosk mode and goes back to the phone’s normal home screen.</p></div>
+      <div class="sec-head"><h2>This phone</h2><p id="kioskNote">If something breaks, this turns off kiosk mode and goes back to the phone’s normal home screen.</p></div>
       <div class="row"><button class="btn tonal" id="exitKiosk">Return to normal launcher</button></div>
     </div>
     <details><summary>Device log</summary><pre id="log">(nothing yet)</pre></details>
@@ -499,8 +587,29 @@ button, .tile, .fchip, .tab, summary, label.switch { touch-action:manipulation; 
 </div>
 
 
+<dialog id="dlgEdit" class="sheet"><div class="sheet-in">
+  <div class="sheet-head">
+    <button class="iconbtn" id="edClose" aria-label="Done"><svg class="i" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg></button>
+    <h3 id="edTitle">Schedule</h3>
+    <button class="iconbtn" id="edRename" aria-label="Rename"><svg class="i" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/></svg></button>
+    <button class="iconbtn" id="edDup" aria-label="Duplicate"><svg class="i" viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z"/></svg></button>
+    <button class="iconbtn" id="delDay" aria-label="Delete this schedule"><svg class="i" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+  </div>
+  <div class="sheet-body">
+    <div class="fchips scrollx" id="dayChips"></div>
+    <div class="edrow"><span class="hint">Runs every</span><div class="fchips dows" id="edDows"></div></div>
+    <div class="edrow"><span class="hint">Shift all times</span><div class="fchips"><button class="fchip" data-shift="-5">−5 min</button><button class="fchip" data-shift="-1">−1</button><button class="fchip" data-shift="1">+1</button><button class="fchip" data-shift="5">+5 min</button></div></div>
+    <div id="periods" style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px"></div>
+    <div class="row"><button class="btn tonal" id="addPeriod"><svg class="i" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Add period</button><span class="grow"></span><button class="btn filled" id="edDone">Done</button></div>
+  </div>
+</div></dialog>
+<dialog id="dlgDate"><div>
+  <h3 id="dateTitle">–</h3><p id="dateSub" style="margin-bottom:10px"></p>
+  <div class="fchips" id="dateChips"></div>
+  <div class="actions"><button class="btn text" id="dateEdit">Edit this schedule</button><button class="btn filled" id="dateClose">Close</button></div>
+</div></dialog>
 <dialog id="dlgNew"><form method="dialog" id="newForm">
-  <h3>New day type</h3><p>Give it a short name, like “Assembly” or “EarlyOut”. Letters and numbers only.</p>
+  <h3 id="newTitle">New schedule</h3><p id="newSub">Give it a short name, like “Assembly” or “EarlyOut”. Letters and numbers only.</p>
   <div class="field"><input id="newName" maxlength="20" autocomplete="off" required><label for="newName">Name</label></div>
   <div class="actions"><button class="btn text" value="cancel" formnovalidate id="newCancel">Cancel</button><button class="btn filled" value="ok" id="newOk">Create</button></div>
 </form></dialog>
@@ -519,13 +628,13 @@ button, .tile, .fchip, .tab, summary, label.switch { touch-action:manipulation; 
 'use strict';
 /* ===================== data ===================== */
 const GRAD_RAINBOW = 'conic-gradient(#f44336,#ff9800,#ffeb3b,#4caf50,#00bcd4,#2196f3,#f44336)';
-const SW_NEUTRAL = 'conic-gradient(#8e979e,#c9d0d5,#8e979e)';   // neutral stand-in for the lights' hardware color; this page uses no pink or purple
+const SW_PURPLE = '#8E44FF';
 const MODE_GROUPS = [
   { name:'Automatic', wide:true, items:[
-    ['w','Normal','Follows the bell: purple at the start and end of class, then yellow and red before the bell','linear-gradient(135deg,#8e979e 50%,#35D07F 50%)'],
-    ['e','No Pass','Same as Normal, but purple the whole period (no passes out of the room)','linear-gradient(135deg,#8e979e 50%,#F2564B 50%)'] ]},
+    ['w','Normal','Follows the bell: purple at the start and end of class, then yellow and red before the bell','linear-gradient(135deg,#8E44FF 50%,#35D07F 50%)'],
+    ['e','No Pass','Same as Normal, but purple the whole period (no passes out of the room)','linear-gradient(135deg,#8E44FF 50%,#F2564B 50%)'] ]},
   { name:'Colors', items:[
-    ['s','Green','','#35D07F'],['i','Purple','',SW_NEUTRAL],['a','Red','','#F2564B'],['p','Blue','','#3F8CFF'],['o','White','','#FFFFFF'],['q','Off','','#2a2f33'] ]},
+    ['s','Green','','#35D07F'],['i','Purple','',SW_PURPLE],['a','Red','','#F2564B'],['p','Blue','','#3F8CFF'],['o','White','','#FFFFFF'],['q','Off','','#2a2f33'] ]},
   { name:'Effects', items:[
     ['u','Rainbow','',GRAD_RAINBOW],['g','Lathrop','','linear-gradient(135deg,#1e66f5,#ffd23f)'],['j','Christmas','','linear-gradient(135deg,#d62828 50%,#2a9d4a 50%)'],
     ['x','Snow','','linear-gradient(160deg,#fff,#a9d6ff)'],['v','Fire','','linear-gradient(0deg,#ff3d00,#ffb300)'],['b','Rain','','linear-gradient(180deg,#5b8def,#1b3a8a)'] ]},
@@ -583,7 +692,9 @@ function roomErrors() {   // -> { lights:{id:msg}, outs:{id:msg} }
 }
 
 const blank = () => ({ tz:DEFAULT_TZ, mode:'w', week:['','MonFri','Tuesday','Wednesday','Thursday','MonFri',''],
-                       days:JSON.parse('{"MonFri":[["Period 1","07:30","08:24"],["Period 2","08:31","09:25"],["Period 3","09:32","10:26"],["Period 4","11:04","11:58"],["Period 5","12:05","12:59"],["Period 6","13:06","14:00"]],"Tuesday":[["Extension","07:30","08:05"],["Period 1","08:13","09:26"],["Period 2","09:34","10:47"],["Period 4","11:26","12:39"],["Period 5","12:47","14:00"]],"Wednesday":[["Extension","07:30","08:05"],["Period 2","08:13","09:26"],["Period 3","09:34","10:47"],["Period 5","11:26","12:39"],["Period 6","12:47","14:00"]],"Thursday":[["Extension","07:30","08:05"],["Period 1","08:13","09:26"],["Period 3","09:34","10:47"],["Period 4","11:26","12:39"],["Period 6","12:47","14:00"]],"Short":[]}'), room:blankRoom() });   // Lathrop HS bell schedule (lunch is not a class, so it is left out)
+                       days:JSON.parse('{"MonFri":[["Period 1","07:30","08:24"],["Period 2","08:31","09:25"],["Period 3","09:32","10:26"],["Period 4","11:04","11:58"],["Period 5","12:05","12:59"],["Period 6","13:06","14:00"]],"Tuesday":[["Extension","07:30","08:05"],["Period 1","08:13","09:26"],["Period 2","09:34","10:47"],["Period 4","11:26","12:39"],["Period 5","12:47","14:00"]],"Wednesday":[["Extension","07:30","08:05"],["Period 2","08:13","09:26"],["Period 3","09:34","10:47"],["Period 5","11:26","12:39"],["Period 6","12:47","14:00"]],"Thursday":[["Extension","07:30","08:05"],["Period 1","08:13","09:26"],["Period 3","09:34","10:47"],["Period 4","11:26","12:39"],["Period 6","12:47","14:00"]],"Short":[]}'), dates:{}, room:blankRoom() });   // Lathrop HS bell schedule (lunch is not a class, so it is left out)
+const PAL = ['#3F8CFF','#35D07F','#F5BD48','#F2564B','#2fc4c4','#9bcf3d','#ff8a3d','#6fb1ff'];
+const normDates = d => { const o = {}; if (d && typeof d === 'object') for (const [k, v] of Object.entries(d)) if (/^\d{4}-\d\d-\d\d$/.test(k) && typeof v === 'string') o[k] = v; return o; };
 let cfg = blank(), savedJson = '', curDay = 'MonFri', status = null, tab = 'control';
 let port = null, writer = null, connected = false, pending = [], pollTimer = null, deviceHasSchedule = false;
 
@@ -761,7 +872,7 @@ async function readLoop(p) {
 }
 function handleLine(line) {
   if (!line) return;
-  if (line.startsWith('STATUS ')) { try { status = JSON.parse(line.slice(7)); if (HAS_BLE && status.bleAddr && window.AndroidApp.bleAddress) window.AndroidApp.bleAddress(status.bleAddr); status.offset = status.epoch ? status.epoch - Math.floor(Date.now() / 1000) : null; keepClock(status); renderTimes(); renderHero(); highlightModes(); } catch {} }
+  if (line.startsWith('STATUS ')) { try { status = JSON.parse(line.slice(7)); if (HAS_BLE && status.bleAddr && window.AndroidApp.bleAddress) window.AndroidApp.bleAddress(status.bleAddr); status.offset = status.epoch ? status.epoch - Math.floor(Date.now() / 1000) - trim() : null; keepClock(status); renderTimes(); renderHero(); highlightModes(); } catch {} }
   else logLine(line);
   pending = pending.filter(p => { if (p.re.test(line)) { clearTimeout(p.t); p.res(line); return false; } return true; });
 }
@@ -793,14 +904,14 @@ async function pullConfig(quiet) {
   try {
     const j = JSON.parse((await request('GET', /^CFG /)).slice(4));
     if (j.days) {
-      cfg = Object.assign(blank(), j); cfg.room = normRoom(j.room); deviceHasSchedule = true; savedJson = JSON.stringify(toDevice());
+      cfg = Object.assign(blank(), j); cfg.room = normRoom(j.room); cfg.dates = normDates(j.dates); deviceHasSchedule = true; savedJson = JSON.stringify(toDevice());
       if (!Object.keys(cfg.days).includes(curDay)) curDay = Object.keys(cfg.days)[0];
       renderAll(); if (!quiet) say('Schedule loaded from the controller.', 'ok');
     } else { deviceHasSchedule = false; cfg = blank(); savedJson = JSON.stringify(toDevice()); renderAll(); if (!quiet) say('The controller has no schedule yet. Fill one in and send it.'); }
   } catch { say('Could not read the schedule from the controller.', 'bad'); }
 }
 let clockAt = 0;
-const pushClock = () => { clockAt = Date.now(); return request('TIME ' + Math.floor(Date.now() / 1000), /^OK/).catch(() => {}); };
+const pushClock = () => { clockAt = Date.now(); return request('TIME ' + (Math.floor(Date.now() / 1000) + trim()), /^OK/).catch(() => {}); };
 /* Clock direction. "push" (default, and always on a computer): this device sets the controller.
    "pull" (Android app only): the controller sets this phone; the app can do that only in kiosk mode. */
 const HAS_PULL = !!(window.AndroidApp && window.AndroidApp.setPhoneTime);
@@ -992,11 +1103,14 @@ function renderSetup() {
   $('tzPick').innerHTML = TZ.map(t => `<option value="${t[1]}" ${t[1] === cfg.tz ? 'selected' : ''}>${t[0]}</option>`).join('') + `<option value="custom" ${known ? '' : 'selected'}>Custom…</option>`;
   $('tzCustomWrap').hidden = !!known; $('tz').value = cfg.tz;
 }
-function renderAll() { renderOverride(); renderWeek(); renderDayChips(); renderPeriods(); renderSetup(); renderOutputs(); renderLights(); highlightModes(); updateSaveBar(); }
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function renderAll() { renderOverride(); renderWeek(); renderDayChips(); renderPeriods(); renderCal(); renderLibrary(); renderEditorMeta(); renderSetup(); renderOutputs(); renderLights(); highlightModes(); updateSaveBar(); }
 
 /* ===================== save bar ===================== */
 function toDevice() {
-  const out = { tz:cfg.tz, mode:cfg.mode, week:cfg.week, days:{}, room:roomToDevice() };
+  const out = { tz:cfg.tz, mode:cfg.mode, week:cfg.week, days:{}, dates:{}, room:roomToDevice() };
+  const old = ymd(new Date(Date.now() - 45 * 864e5));   // dates long past are dropped so the saved schedule stays small
+  for (const k of Object.keys(cfg.dates || {}).sort()) { const v = cfg.dates[k]; if (k >= old && (v === '' || cfg.days[v])) out.dates[k] = v; }
   for (const [d, rows] of Object.entries(cfg.days)) out.days[d] = [...rows].sort((a, b) => (toMin(a[1]) ?? 0) - (toMin(b[1]) ?? 0)).map(r => [r[0].trim(), r[1], r[2]]);
   return out;
 }
@@ -1015,9 +1129,136 @@ function firstProblem() {
 }
 window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
+
+/* ===================== calendar, saved schedules, editor ===================== */
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+let calY = new Date().getFullYear(), calM = new Date().getMonth(), dateSel = null;
+const dayColor = n => { const i = Object.keys(cfg.days).indexOf(n); return i < 0 ? null : PAL[i % PAL.length]; };
+const dayOn = (key, dow) => (key in cfg.dates) ? cfg.dates[key] : (cfg.week[dow] || '');
+function renderCal() {
+  $('calTitle').textContent = MONTHS[calM] + ' ' + calY;
+  const first = new Date(calY, calM, 1), start = new Date(calY, calM, 1 - first.getDay()), todayKey = ymd(new Date());
+  let h = DOW.map(d => `<div class="dh">${d[0]}</div>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), key = ymd(d), n = dayOn(key, d.getDay()), c = n ? dayColor(n) : null;
+    if (i >= 35 && d.getMonth() !== calM) break;
+    h += `<button class="cell ${d.getMonth() !== calM ? 'out' : ''} ${n ? '' : 'none'} ${key === todayKey ? 'today' : ''} ${key in cfg.dates ? 'set' : ''}" data-d="${key}" style="--dc:${c || 'transparent'}" aria-label="${esc(key + ': ' + (n || 'No school'))}"><span class="n">${d.getDate()}</span><span class="l">${n ? esc(n) : 'off'}</span></button>`;
+  }
+  $('calGrid').innerHTML = h;
+}
+function dayStats(n) {
+  const ps = periodsFor(n); if (!ps.length) return 'No periods yet';
+  const dows = DOW.filter((d, i) => cfg.week[i] === n).map(d => d.slice(0, 2)), nd = Object.values(cfg.dates).filter(v => v === n).length;
+  return ps.length + ' periods · ' + hm(ps[0].s).replace(':00', '') + '–' + hm(ps[ps.length - 1].e).replace(':00', '') + (dows.length ? ' · ' + dows.join(' ') : '') + (nd ? ' · ' + nd + ' date' + (nd > 1 ? 's' : '') : '');
+}
+function renderLibrary() {
+  $('library').innerHTML = Object.keys(cfg.days).map(n => `<button class="lib" data-day="${esc(n)}" style="--dc:${dayColor(n)}"><span class="dot"></span><span><b>${esc(n)}</b><small>${esc(dayStats(n))}</small></span><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px;opacity:.6"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg></button>`).join('');
+}
+function renderEditorMeta() {
+  $('edTitle').textContent = curDay;
+  $('edDows').innerHTML = DOW.map((d, i) => `<button class="fchip" data-dow="${i}" aria-pressed="${cfg.week[i] === curDay}" aria-label="${d}">${d[0]}${d === 'Tue' || d === 'Thu' ? d[1] : ''}</button>`).join('');
+}
+function openEditor(n) { curDay = n; renderDayChips(); renderPeriods(); renderEditorMeta(); if (!$('dlgEdit').open) $('dlgEdit').showModal(); $('dlgEdit').querySelector('.sheet-body').scrollTop = 0; }
+$('calPrev').onclick = () => { if (--calM < 0) { calM = 11; calY--; } renderCal(); };
+$('calNext').onclick = () => { if (++calM > 11) { calM = 0; calY++; } renderCal(); };
+$('calToday').onclick = () => { const n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); renderCal(); };
+$('calGrid').addEventListener('click', e => { const b = e.target.closest('.cell'); if (b) openDate(b.dataset.d); });
+function openDate(key) {
+  dateSel = key; const d = new Date(key + 'T12:00:00'), dflt = cfg.week[d.getDay()] || '';
+  $('dateTitle').textContent = d.toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' });
+  renderDateChips(); $('dlgDate').showModal();
+}
+function renderDateChips() {
+  const d = new Date(dateSel + 'T12:00:00'), dflt = cfg.week[d.getDay()] || '', cur = dateSel in cfg.dates ? cfg.dates[dateSel] : null;
+  $('dateSub').textContent = cur === null ? 'Following the weekly pattern.' : 'Changed for this date only.';
+  $('dateChips').innerHTML = `<button class="fchip" data-v="__default" aria-pressed="${cur === null}">Weekly (${esc(dflt || 'no school')})</button><button class="fchip" data-v="" aria-pressed="${cur === ''}">No school</button>` +
+    Object.keys(cfg.days).map(n => `<button class="fchip" data-v="${esc(n)}" aria-pressed="${cur === n}">${esc(n)}</button>`).join('') + `<button class="fchip" data-v="__new">+ New</button>`;
+  $('dateEdit').hidden = !(cur || dflt) || !cfg.days[cur === null ? dflt : cur];
+}
+$('dateChips').addEventListener('click', e => {
+  const b = e.target.closest('.fchip'); if (!b) return; const v = b.dataset.v;
+  if (v === '__new') { $('dlgDate').close(); askName('new'); return; }
+  if (v === '__default') delete cfg.dates[dateSel]; else cfg.dates[dateSel] = v;
+  renderCal(); renderLibrary(); updateSaveBar(); renderDateChips();
+});
+$('dateClose').onclick = () => $('dlgDate').close();
+$('dateEdit').onclick = () => { const d = new Date(dateSel + 'T12:00:00'), n = dateSel in cfg.dates ? cfg.dates[dateSel] : cfg.week[d.getDay()]; $('dlgDate').close(); if (cfg.days[n]) openEditor(n); };
+$('library').addEventListener('click', e => { const b = e.target.closest('.lib'); if (b) openEditor(b.dataset.day); });
+$('edClose').onclick = $('edDone').onclick = () => $('dlgEdit').close();
+$('dlgEdit').addEventListener('close', () => { renderCal(); renderLibrary(); renderOverride(); highlightModes(); });
+$('edDows').addEventListener('click', e => { const b = e.target.closest('.fchip'); if (!b) return; const i = +b.dataset.dow; cfg.week[i] = cfg.week[i] === curDay ? '' : curDay; renderEditorMeta(); renderWeek(); updateSaveBar(); });
+$('dlgEdit').addEventListener('click', e => {
+  const b = e.target.closest('[data-shift]'); if (!b) return; const n = +b.dataset.shift, rows = cfg.days[curDay] || [];
+  const t = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  if (rows.some(r => toMin(r[1]) != null && toMin(r[1]) + n < 0) || rows.some(r => toMin(r[2]) != null && toMin(r[2]) + n > 1439)) return say('That would push a time past midnight.', 'bad');
+  rows.forEach(r => { if (toMin(r[1]) != null) r[1] = t(toMin(r[1]) + n); if (toMin(r[2]) != null) r[2] = t(toMin(r[2]) + n); });
+  renderPeriods(); updateSaveBar();
+});
+/* name dialog: new / rename / duplicate */
+let nameMode = 'new';
+function askName(m) {
+  nameMode = m;
+  $('newTitle').textContent = m === 'rename' ? 'Rename “' + curDay + '”' : m === 'dup' ? 'Copy of “' + curDay + '”' : 'New schedule';
+  $('newSub').textContent = m === 'dup' ? 'The copy starts with the same periods. Change them for the one-off day.' : 'Give it a short name, like “Assembly” or “EarlyOut”. Letters and numbers only.';
+  $('newName').value = m === 'rename' ? curDay : m === 'dup' ? curDay + '2' : ''; $('newOk').textContent = m === 'rename' ? 'Rename' : 'Create';
+  $('dlgNew').showModal(); setTimeout(() => $('newName').select(), 50);
+}
+$('edRename').onclick = () => askName('rename'); $('edDup').onclick = () => askName('dup');
+$('newDayBtn2').onclick = () => askName('new');
+
+/* ===================== clock nudge + tab toggles (Setup) ===================== */
+const trim = () => +localStorage.getItem('clockTrim') || 0;
+function renderNudge() {
+  $('nudgeDn').disabled = $('nudgeUp').disabled = !connected || !(status && status.timeValid);
+  $('nudgeReset').hidden = !trim(); $('nudgeNote').textContent = trim() ? 'Kept ' + (trim() > 0 ? '+' : '') + trim() + ' s from this device’s clock' : 'Nudge clock';
+  const t = connected && status && status.now ? status.now.slice(11, 19) : '–'; if ($('nudgeTime').textContent !== t) $('nudgeTime').textContent = t;
+}
+let nudging = false;
+async function nudge(n) {
+  if (nudging || !connected) return; nudging = true;
+  try {
+    const r = await request('TIMEADJ ' + n, /^(OK|ERR)/, 3000);
+    if (r.startsWith('OK')) { localStorage.setItem('clockTrim', trim() + n); clockAt = Date.now(); say('Controller clock moved ' + (n > 0 ? '+' : '') + n + ' s.', 'ok'); send('STATUS').catch(() => {}); }
+    else say('The controller could not do that. Update its firmware.', 'bad');
+  } catch { say('No answer from the controller.', 'bad'); }
+  nudging = false; renderNudge();
+}
+$('nudgeDn').onclick = () => nudge(-1); $('nudgeUp').onclick = () => nudge(1);
+$('nudgeReset').onclick = async () => { localStorage.removeItem('clockTrim'); if (connected) await pushClock(); renderNudge(); say('Clock set from this device again.', 'ok'); };
+setInterval(renderNudge, 500);
+function applyTabs() {
+  let hid = []; try { hid = JSON.parse(localStorage.getItem('hiddenTabs') || '[]'); } catch {}
+  for (const v of ['room', 'schedule']) { $('tab-' + v).hidden = hid.includes(v); $('tg' + v[0].toUpperCase() + v.slice(1)).checked = !hid.includes(v); }
+  if (hid.includes(tab)) showTab('control');
+}
+['Room', 'Schedule'].forEach(n => $('tg' + n).onchange = () => {
+  let hid = []; try { hid = JSON.parse(localStorage.getItem('hiddenTabs') || '[]'); } catch {}
+  const v = n.toLowerCase(); hid = hid.filter(x => x !== v); if (!$('tg' + n).checked) hid.push(v);
+  localStorage.setItem('hiddenTabs', JSON.stringify(hid)); applyTabs();
+});
+if (window.AndroidApp) document.documentElement.classList.add('app');
+applyTabs();
+
+
+/* ===================== app update (Android app): pull the newest APK from the controller ===================== */
+if (window.AndroidApp && window.AndroidApp.installUpdate) {
+  $('updCard').hidden = false;
+  const note = t => $('updNote').textContent = t;
+  window.appUpdate = (state, text) => {   // called by the app
+    if (state === 'available') { note('Version ' + text + ' is ready on the controller (this app is ' + window.AndroidApp.appVersion() + ').'); $('updGo').hidden = false; }
+    else if (state === 'current') { note('This app is up to date (version ' + window.AndroidApp.appVersion() + ').'); $('updGo').hidden = true; }
+    else if (state === 'busy') { note(text); $('updCheck').disabled = $('updGo').disabled = true; return; }
+    else note(text);
+    $('updCheck').disabled = $('updGo').disabled = false;
+  };
+  note('This app is version ' + window.AndroidApp.appVersion() + '. Gets the newest app from the controller (join its Wi-Fi first).');
+  $('updCheck').onclick = () => { window.appUpdate('busy', 'Checking…'); window.AndroidApp.checkUpdate(); };
+  $('updGo').onclick = () => { window.appUpdate('busy', 'Downloading…'); window.AndroidApp.installUpdate(); };
+}
+
 /* ===================== events ===================== */
 $('conn').onclick = pickPort;
-$('setClock').onclick = $('setClockBanner').onclick = async () => { await pushClock(); say('Controller clock set from this ' + (HAS_PULL ? 'phone' : 'device') + '.', 'ok'); };
+$('setClock').onclick = $('setClockBanner').onclick = async () => { localStorage.removeItem('clockTrim'); await pushClock(); say('Controller clock set from this ' + (HAS_PULL ? 'phone' : 'device') + '.', 'ok'); };
 
 $('modes').addEventListener('click', async e => {
   const b = e.target.closest('.tile'); if (!b || !connected) return;
@@ -1031,8 +1272,8 @@ $('overrideChips').addEventListener('click', async e => {
 });
 $('week').addEventListener('change', e => { const s = e.target.closest('select'); if (!s) return; cfg.week[+s.dataset.dow] = s.value; updateSaveBar(); });
 $('dayChips').addEventListener('click', e => {
-  if (e.target.closest('#newDayBtn')) { $('newName').value = ''; $('dlgNew').showModal(); setTimeout(() => $('newName').focus(), 50); return; }
-  const b = e.target.closest('.fchip'); if (!b) return; curDay = b.dataset.day; renderDayChips(); renderPeriods();
+  if (e.target.closest('#newDayBtn')) { askName('new'); return; }
+  const b = e.target.closest('.fchip'); if (!b) return; curDay = b.dataset.day; renderDayChips(); renderPeriods(); renderEditorMeta();
 });
 $('periods').addEventListener('input', e => {
   const row = e.target.closest('.prow'); if (!row) return; const r = cfg.days[curDay][+row.dataset.i];
@@ -1057,25 +1298,33 @@ $('addPeriod').onclick = () => {
   rows.push([`P${rows.length + 1}`, last != null ? t(Math.min(last + 5, 1430)) : '', '']); renderPeriods(); updateSaveBar();
   const n = document.querySelectorAll('.prow').length; const f = document.querySelector(`.prow[data-i="${n-1}"] .in-name`); if (f) f.select();
 };
-$('delDay').onclick = () => { $('delText').textContent = `“${curDay}” and its ${(cfg.days[curDay] || []).length} period(s) will be removed. Weekdays using it will become “No school”.`; $('dlgDel').showModal(); };
+$('delDay').onclick = () => { $('delText').textContent = `“${curDay}” and its ${(cfg.days[curDay] || []).length} period(s) will be removed. Weekdays and dates using it will become “No school”.`; $('dlgDel').showModal(); };
 $('delOk').onclick = () => {
-  delete cfg.days[curDay]; cfg.week = cfg.week.map(x => x === curDay ? '' : x);
+  delete cfg.days[curDay]; cfg.week = cfg.week.map(x => x === curDay ? '' : x); for (const k of Object.keys(cfg.dates)) if (cfg.dates[k] === curDay) delete cfg.dates[k];
   if (!Object.keys(cfg.days).length) cfg.days.Normal = [];
-  curDay = Object.keys(cfg.days)[0]; renderAll();
+  curDay = Object.keys(cfg.days)[0]; renderAll(); if ($('dlgEdit').open) $('dlgEdit').close();
 };
 $('newForm').addEventListener('submit', e => {
   if (e.submitter && e.submitter.value !== 'ok') return;
   const n = $('newName').value.trim().replace(/[^A-Za-z0-9_-]/g, '');
   if (!n) { e.preventDefault(); return say('Use letters and numbers only.', 'bad'); }
-  if (cfg.days[n]) { curDay = n; renderAll(); return say(`“${n}” already exists.`); }
-  cfg.days[n] = []; curDay = n; renderAll();
+  if (nameMode === 'rename') {
+    if (n === curDay) return;
+    if (cfg.days[n]) { e.preventDefault(); return say(`“${n}” already exists.`, 'bad'); }
+    const nd = {}; for (const [k, v] of Object.entries(cfg.days)) nd[k === curDay ? n : k] = v; cfg.days = nd;
+    cfg.week = cfg.week.map(x => x === curDay ? n : x); for (const k of Object.keys(cfg.dates)) if (cfg.dates[k] === curDay) cfg.dates[k] = n;
+    curDay = n; renderAll(); return;
+  }
+  if (cfg.days[n]) { openEditor(n); return say(`“${n}” already exists.`); }
+  cfg.days[n] = nameMode === 'dup' ? (cfg.days[curDay] || []).map(r => r.slice()) : []; curDay = n; renderAll();
+  setTimeout(() => openEditor(n), 60);
 });
 $('tzPick').onchange = () => { const v = $('tzPick').value; if (v === 'custom') { $('tzCustomWrap').hidden = false; $('tz').focus(); } else { cfg.tz = v; $('tzCustomWrap').hidden = true; $('tz').value = v; } updateSaveBar(); };
 $('tz').oninput = () => { cfg.tz = $('tz').value.trim() || DEFAULT_TZ; updateSaveBar(); };
 
 $('upload').onclick = async () => {
   const p = firstProblem();
-  if (p) { if (p.room) showTab('room'); else { curDay = p.day; renderDayChips(); renderPeriods(); showTab('schedule'); } return say('Fix this first: ' + p.msg, 'bad'); }
+  if (p) { if (p.room) showTab('room'); else { showTab('schedule'); openEditor(p.day); } return say('Fix this first: ' + p.msg, 'bad'); }
   const lim = status && status.fw >= 2 ? 15800 : 7800, size = ('SET ' + JSON.stringify(toDevice())).length;
   if (size > lim) return say(`This is too big for the controller (${size} of ${lim} characters). Remove some lights${lim < 8000 ? ' or update the controller firmware, which allows more' : ''}.`, 'bad', 9000);
   try {
@@ -1091,11 +1340,13 @@ $('saveFile').onclick = () => {
 $('loadFile').onclick = () => $('fileIn').click();
 $('fileIn').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { const j = JSON.parse(await f.text()); if (!j.days || typeof j.days !== 'object') throw 0; cfg = Object.assign(blank(), j); cfg.room = normRoom(j.room); curDay = Object.keys(cfg.days)[0]; renderAll(); say('File loaded. Press “Send to controller” to use it.', 'ok', 5000); }
+  try { const j = JSON.parse(await f.text()); if (!j.days || typeof j.days !== 'object') throw 0; cfg = Object.assign(blank(), j); cfg.room = normRoom(j.room); cfg.dates = normDates(j.dates); curDay = Object.keys(cfg.days)[0]; renderAll(); say('File loaded. Press “Send to controller” to use it.', 'ok', 5000); }
   catch { say('That file is not a schedule.', 'bad'); }
   e.target.value = '';
 };
-if (window.AndroidApp && window.AndroidApp.exitKiosk) { $('kioskCard').hidden = false; $('exitKiosk').onclick = () => window.AndroidApp.exitKiosk(); }
+if (window.AndroidApp && window.AndroidApp.exitKiosk) { $('kioskCard').hidden = false;
+  const ks = window.AndroidApp.kioskState ? window.AndroidApp.kioskState() : '';
+  $('kioskNote').textContent = ks === 'owner' ? 'Kiosk mode is on: other apps are hidden and Home returns here.' : ks === 'pinned' ? 'Only screen pinning is on, so Home can still escape. Run android/kiosk-setup.sh from a computer (USB debugging on) for full kiosk mode.' : 'Kiosk mode is OFF. Run android/kiosk-setup.sh from a computer with the phone plugged in (USB debugging on, no accounts on the phone).'; $('exitKiosk').onclick = () => window.AndroidApp.exitKiosk(); }
 if (OVER_WIFI && !window.AndroidApp && /Android/i.test(navigator.userAgent)) $('appCard').hidden = false;   // offer the app from the controller itself
 if ('serviceWorker' in navigator && window.isSecureContext && OVER_WIFI) navigator.serviceWorker.register('/sw.js').catch(() => {});
 setConn(false); renderHero(); autoConnect();

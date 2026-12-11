@@ -61,6 +61,7 @@ struct Config {
   char mode = 'w';                              // selected mode letter
   String week[7];                               // day-type name for Sun..Sat ("" = no school)
   std::map<std::string, std::vector<Period>> days;
+  std::map<std::string, std::string> dates;     // "YYYY-MM-DD" -> day-type name ("" = no school): one-off days such as early outs
   bool perLight = false;                        // send per-light frames to the Mega (needs the per-light sketch)
   std::vector<LightMap> lights;                 // from the "room" part of the config
 } cfg;
@@ -81,6 +82,8 @@ static bool loadConfigFromJson(const JsonDocument& d, Config& c, String& err) {
   const char* m = d["mode"] | "w";
   c.mode = m[0] ? m[0] : 'w';
   for (int i = 0; i < 7; i++) c.week[i] = (const char*)(d["week"][i] | "");
+  c.dates.clear();
+  for (JsonPairConst kv : d["dates"].as<JsonObjectConst>()) c.dates[kv.key().c_str()] = kv.value() | "";
   c.days.clear();
   for (JsonPairConst kv : d["days"].as<JsonObjectConst>()) {
     std::vector<Period> v;
@@ -159,7 +162,12 @@ static bool localNow(struct tm& t) {
 }
 
 static String activeDayName(const struct tm& t) {
-  return dayOverride.length() ? dayOverride : cfg.week[t.tm_wday];
+  if (dayOverride.length()) return dayOverride;
+  char key[12];
+  snprintf(key, sizeof key, "%04d-%02d-%02d", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday);
+  auto it = cfg.dates.find(key);                       // a date picked on the calendar beats the weekly pattern
+  if (it != cfg.dates.end()) return String(it->second.c_str());
+  return cfg.week[t.tm_wday];
 }
 
 static const char* resetReason() {
@@ -196,7 +204,7 @@ static void countBoot() {
 static void printStatus() {
   struct tm t;
   JsonDocument d;
-  d["fw"] = 2;
+  d["fw"] = 3;
   d["perLight"] = cfg.perLight;
   d["lights"] = (int)cfg.lights.size();
   d["timeValid"] = timeValid;
@@ -267,6 +275,15 @@ static void handleLine(String line) {
     time_t t = (time_t)line.substring(5).toInt();
     if (t < 1700000000) { out->println("ERR bad time"); return; }
     setSystemTime(t);
+    out->println("OK");
+    return;
+  }
+  if (line.startsWith("TIMEADJ ")) {   // TIMEADJ <seconds>: move the clock by exactly that many seconds (keeps the sub-second part)
+    long n = line.substring(8).toInt();
+    if (!timeValid || n < -3600 || n > 3600) { out->println("ERR bad adjust"); return; }
+    struct timeval tv; gettimeofday(&tv, nullptr);
+    tv.tv_sec += n;
+    settimeofday(&tv, nullptr);
     out->println("OK");
     return;
   }

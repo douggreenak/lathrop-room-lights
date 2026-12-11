@@ -130,11 +130,38 @@ public class MainActivity extends Activity {
         });
     }
 
+    boolean askedBattery;
+    android.os.PowerManager.WakeLock screenLock, cpuLock;
+    android.net.wifi.WifiManager.WifiLock wifiLock;
+
+    /** Keeps the screen lit, and the CPU and Wi-Fi awake, for as long as the app runs (Doze and idle timeouts otherwise stop it). */
+    @SuppressWarnings("deprecation")
+    void acquireLocks() {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (screenLock == null) screenLock = pm.newWakeLock(android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK | android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP, "roomlights:screen");
+            if (cpuLock == null) cpuLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "roomlights:cpu");
+            if (!screenLock.isHeld()) screenLock.acquire();
+            if (!cpuLock.isHeld()) cpuLock.acquire();
+            if (wifiLock == null) wifiLock = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "roomlights:wifi");
+            if (!wifiLock.isHeld()) wifiLock.acquire();
+            if (!askedBattery && !pm.isIgnoringBatteryOptimizations(getPackageName())) {
+                askedBattery = true;
+                if (dpm().isDeviceOwnerApp(getPackageName())) { /* owner: exempt below via lock task + wake locks */ }
+                else startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+            }
+        } catch (Throwable t) { Log.w("RoomLights", "wake locks: " + t); }
+    }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         installCrashRestart();
         Window w = getWindow();
-        w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);   // keep the screen on while the app is open
+        w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+            | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);   // stay on, and wake/show over the lock screen
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
+        acquireLocks();
+        registerReceiver(screenOff, new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF));
         w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.parseColor("#101418")));
         if (Build.VERSION.SDK_INT >= 28) w.getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
 
@@ -202,6 +229,7 @@ public class MainActivity extends Activity {
         root.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
+        s.setTextZoom(100);                    // ignore the phone's font-size setting: it made the page look zoomed and pushed the tab bar off
         s.setDomStorageEnabled(true);          // IndexedDB / localStorage (saved room model)
         s.setAllowFileAccess(false);
         s.setMediaPlaybackRequiresUserGesture(true);
@@ -410,19 +438,131 @@ public class MainActivity extends Activity {
     DevicePolicyManager dpm() { return (DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE); }
     ComponentName admin() { return new ComponentName(this, AdminReceiver.class); }
 
+    /** Packages the kiosk never hides: this app, the file picker, the WebView, and Settings (a way back in for a technician). */
+    static final String[] KEEP = { "com.lathrop.roomlights", "com.android.settings", "com.android.documentsui", "com.google.android.documentsui",
+        "com.google.android.webview", "com.android.webview", "com.android.chrome", "com.android.systemui", "com.android.bluetooth", "android" };
+
+    /** Owner only: hides every other app that has a launcher icon or is a home screen, so nothing else on the phone can be opened. */
+    void hideOtherApps(DevicePolicyManager d) {
+        SharedPreferences sp = getSharedPreferences("rl", MODE_PRIVATE);
+        if (System.currentTimeMillis() - sp.getLong("hiddenAt", 0) < 600000) return;
+        java.util.Set<String> hidden = new java.util.HashSet<>(sp.getStringSet("hidden", new java.util.HashSet<String>()));
+        PackageManager pm = getPackageManager();
+        java.util.List<String> keep = java.util.Arrays.asList(KEEP);
+        for (String cat : new String[]{ Intent.CATEGORY_LAUNCHER, Intent.CATEGORY_HOME }) {
+            for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0)) {
+                String pkg = r.activityInfo.packageName;
+                if (keep.contains(pkg) || hidden.contains(pkg)) continue;
+                try { if (d.setApplicationHidden(admin(), pkg, true)) hidden.add(pkg); } catch (Exception ignored) {}
+            }
+        }
+        sp.edit().putStringSet("hidden", hidden).putLong("hiddenAt", System.currentTimeMillis()).apply();
+    }
+
+    void showOtherApps(DevicePolicyManager d) {
+        SharedPreferences sp = getSharedPreferences("rl", MODE_PRIVATE);
+        for (String pkg : sp.getStringSet("hidden", new java.util.HashSet<String>())) try { d.setApplicationHidden(admin(), pkg, false); } catch (Exception ignored) {}
+        sp.edit().remove("hidden").remove("hiddenAt").apply();
+    }
+
     void enterKiosk() {
         DevicePolicyManager d = dpm();
-        if (!d.isDeviceOwnerApp(getPackageName())) return;
+        if (!d.isDeviceOwnerApp(getPackageName())) {
+            // Not the device owner (kiosk-setup.sh was not run): the best Android allows is "screen pinning", which asks once.
+            try { android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                  if (am.getLockTaskModeState() == android.app.ActivityManager.LOCK_TASK_MODE_NONE) startLockTask(); } catch (Exception ignored) {}
+            return;
+        }
         try {
             setHomeEnabled(true);
             // The file picker/saver must be allowed inside the lock, or "Save" in the page would be blocked.
             d.setLockTaskPackages(admin(), new String[]{ getPackageName(), "com.android.documentsui", "com.google.android.documentsui" });
             if (Build.VERSION.SDK_INT >= 28) { d.setKeyguardDisabled(admin(), true); d.setLockTaskFeatures(admin(), 0); }
+            d.setKeyguardDisabledFeatures(admin(), DevicePolicyManager.KEYGUARD_DISABLE_FEATURES_ALL);
             d.setGlobalSetting(admin(), Settings.Global.STAY_ON_WHILE_PLUGGED_IN, "7");   // screen never sleeps on a charger
             d.setStatusBarDisabled(admin(), true);
-            startLockTask();
-        } catch (Exception ignored) {}
+            // Home always means this app, whatever the phone's launcher says.
+            android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_MAIN);
+            f.addCategory(Intent.CATEGORY_HOME); f.addCategory(Intent.CATEGORY_DEFAULT);
+            d.addPersistentPreferredActivity(admin(), f, new ComponentName(this, "com.lathrop.roomlights.HomeAlias"));
+            hideOtherApps(d);
+            if (((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getLockTaskModeState() == android.app.ActivityManager.LOCK_TASK_MODE_NONE) startLockTask();
+        } catch (Exception e) { Log.w("RoomLights", "kiosk: " + e); }
     }
+
+
+    // ---- in-app update: the controller serves the newest APK at /RoomLights.apk and its version at /app-version ----
+    int myVersion() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; } }
+
+    java.net.HttpURLConnection controller(String path) throws java.io.IOException {
+        java.net.URL u = new java.net.URL("http://192.168.4.1" + path);
+        Network n = wifi;
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) (n != null ? n.openConnection(u) : u.openConnection());
+        c.setConnectTimeout(5000); c.setReadTimeout(15000);
+        return c;
+    }
+
+    void updateSay(String state, String text) { page("window.appUpdate&&appUpdate(" + JSONObject.quote(state) + "," + JSONObject.quote(text) + ")"); }
+
+    void checkUpdate() {
+        new Thread(() -> {
+            try {
+                java.net.HttpURLConnection c = controller("/app-version");
+                java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream()));
+                int v = Integer.parseInt(r.readLine().trim()); c.disconnect();
+                if (v > myVersion()) updateSay("available", String.valueOf(v)); else updateSay("current", "");
+            } catch (Exception e) { updateSay("error", "Could not reach the controller. Join its Wi-Fi (LathropLights) and try again."); }
+        }).start();
+    }
+
+    void installUpdate() {
+        DevicePolicyManager d = dpm();
+        boolean owner = d.isDeviceOwnerApp(getPackageName());
+        if (!owner && Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            updateSay("error", "Allow this app to install apps (Android is opening that setting), then press Update again.");
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        new Thread(() -> {
+            try {
+                java.net.HttpURLConnection c = controller("/RoomLights.apk");
+                int len = c.getContentLength();
+                android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller();
+                int id = pi.createSession(new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL));
+                android.content.pm.PackageInstaller.Session ss = pi.openSession(id);
+                try (InputStream in = c.getInputStream(); OutputStream o = ss.openWrite("app", 0, len > 0 ? len : -1)) {
+                    byte[] buf = new byte[16384]; int n, got = 0;
+                    while ((n = in.read(buf)) > 0) { o.write(buf, 0, n); got += n; }
+                    ss.fsync(o);
+                    if (got < 10000) throw new java.io.IOException("download too small");
+                }
+                c.disconnect();
+                updateSay("busy", "Installing…");
+                PendingIntent pe = PendingIntent.getBroadcast(this, id, new Intent(this, InstallReceiver.class),
+                    PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
+                ss.commit(pe.getIntentSender());
+                ss.close();
+            } catch (Exception e) { Log.w("RoomLights", "update failed: " + e); updateSay("error", "The update failed (" + e.getMessage() + "). Check the Wi-Fi link and try again."); }
+        }).start();
+    }
+
+    /** "owner" (fully locked), "pinned" (screen pinning only) or "none". */
+    String kioskState() {
+        if (dpm().isDeviceOwnerApp(getPackageName())) return "owner";
+        try { return ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getLockTaskModeState() != android.app.ActivityManager.LOCK_TASK_MODE_NONE ? "pinned" : "none"; }
+        catch (Exception e) { return "none"; }
+    }
+
+    // If the screen is switched off (power button, timeout), switch it straight back on.
+    final android.content.BroadcastReceiver screenOff = new android.content.BroadcastReceiver() {
+        @SuppressWarnings("deprecation")
+        @Override public void onReceive(android.content.Context c, Intent i) {
+            try {
+                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                pm.newWakeLock(android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK | android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP, "roomlights:wake").acquire(4000);
+            } catch (Throwable ignored) {}
+        }
+    };
 
     // Hidden way out of kiosk mode: tap the top-left corner 7 times within 5 seconds.
     int cornerTaps = 0; long cornerFirst = 0;
@@ -448,6 +588,8 @@ public class MainActivity extends Activity {
             DevicePolicyManager d = dpm();
             if (d.isDeviceOwnerApp(getPackageName())) {
                 stopLockTask();
+                showOtherApps(d);
+                d.clearPackagePersistentPreferredActivities(admin(), getPackageName());
                 d.setStatusBarDisabled(admin(), false);
                 if (Build.VERSION.SDK_INT >= 28) d.setKeyguardDisabled(admin(), false);
                 d.clearDeviceOwnerApp(getPackageName());
@@ -488,14 +630,16 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
-        web.onResume(); immersive(); enterKiosk(); joinWifi();
+        acquireLocks(); web.onResume(); immersive(); enterKiosk(); joinWifi();
         if (state == ERROR) { ui.removeCallbacks(retry); ui.post(retry); }
         page("window.appNetChanged&&appNetChanged()");   // after sleep: check the links at once
     }
     @Override protected void onPause() { resumed = false; web.onPause(); super.onPause(); }
     @Override protected void onDestroy() {
         ui.removeCallbacksAndMessages(null);
+        try { unregisterReceiver(screenOff); } catch (Exception ignored) {}
         if (ble != null) ble.stop();
+        try { if (screenLock != null && screenLock.isHeld()) screenLock.release(); if (cpuLock != null && cpuLock.isHeld()) cpuLock.release(); if (wifiLock != null && wifiLock.isHeld()) wifiLock.release(); } catch (Exception ignored) {}
         try { cm.unregisterNetworkCallback(netCb); } catch (Exception ignored) {}
         try { cm.bindProcessToNetwork(null); } catch (Exception ignored) {}
         web.destroy();
@@ -519,6 +663,10 @@ public class MainActivity extends Activity {
 
     /** Lets the page save files: Android's own "save as" picker (works on every version, needs no permission). */
     class Bridge {
+        @JavascriptInterface public String appVersion() { return String.valueOf(myVersion()); }
+        @JavascriptInterface public void checkUpdate() { MainActivity.this.checkUpdate(); }
+        @JavascriptInterface public void installUpdate() { ui.post(MainActivity.this::installUpdate); }
+        @JavascriptInterface public String kioskState() { return MainActivity.this.kioskState(); }
         @JavascriptInterface public void exitKiosk() { ui.post(MainActivity.this::exitKiosk); }
         // Bluetooth backup link (see BleLink and the page's "link" code)
         @JavascriptInterface public boolean bleReady() { return bleReady; }

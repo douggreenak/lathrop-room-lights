@@ -122,6 +122,10 @@ class BleLink {
                 report("Bluetooth is off.");
                 return;
             }
+            if (Build.VERSION.SDK_INT <= 30 && Build.VERSION.SDK_INT >= 23 && !locationOn()) {
+                // Android 11 and older return NO scan results while the Location switch is off.
+                if (prefs.getString("bleAddr", "").isEmpty()) { report("Turn on Location in the phone's settings: Android needs it to find Bluetooth devices."); return; }
+            }
             switch (step) {
                 case "scan": if (age > SCAN_MS) { stopScan(); fails++; step = "idle"; } break;
                 case "connect": if (age > SETUP_MS) drop("setup took too long"); break;   // backstop; stage() times each step
@@ -130,6 +134,22 @@ class BleLink {
             }
         }
     };
+
+    boolean locationOn() {
+        try {
+            android.location.LocationManager lm = (android.location.LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
+            if (lm == null) return true;
+            return lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER);
+        } catch (Exception e) { return true; }
+    }
+
+    boolean isController(ScanResult r) {
+        android.bluetooth.le.ScanRecord sr = r.getScanRecord();
+        if (sr == null) return false;
+        if (sr.getServiceUuids() != null && sr.getServiceUuids().contains(new ParcelUuid(SVC))) return true;
+        String n = sr.getDeviceName() != null ? sr.getDeviceName() : r.getDevice().getName();
+        return "LathropLights".equals(n);
+    }
 
     void begin(BluetoothAdapter a) {
         String addr = prefs.getString("bleAddr", "");
@@ -144,6 +164,7 @@ class BleLink {
         if (scanner == null) return;
         scanCb = new ScanCallback() {
             @Override public void onScanResult(int type, ScanResult r) {
+                if (!isController(r)) return;
                 ui.post(() -> {
                     if (!"scan".equals(step)) return;
                     stopScan();
@@ -154,7 +175,10 @@ class BleLink {
             @Override public void onScanFailed(int code) { ui.post(() -> { if ("scan".equals(step)) { step = "idle"; fails++; } }); }
         };
         try {
-            scanner.startScan(Collections.singletonList(new ScanFilter.Builder().setServiceUuid(new ParcelUuid(SVC)).build()),
+            // Some Android 8 phones match 128-bit UUID filters badly: every other try scans with no filter (isController() checks).
+            java.util.List<ScanFilter> filters = fails % 2 == 0
+                ? Collections.singletonList(new ScanFilter.Builder().setServiceUuid(new ParcelUuid(SVC)).build()) : null;
+            scanner.startScan(filters,
                 new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanCb);
             step = "scan"; stepStart = System.currentTimeMillis();
             report("Looking for the controller over Bluetooth…");

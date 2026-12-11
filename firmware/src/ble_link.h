@@ -62,9 +62,11 @@ inline void begin(const char* name) {
   tx = svc->createCharacteristic(BLE_TX_UUID, NIMBLE_PROPERTY::NOTIFY);
   svc->start();
   NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
-  adv->addServiceUUID(BLE_SVC_UUID);
-  adv->setName(name);
+  // Scan response first: flags (3) + the 128-bit UUID (18) leave no room for the name in the 31-byte advert,
+  // so the name must go in the scan response. (With the old order the name did not fit and was lost.)
   adv->enableScanResponse(true);
+  adv->setName(name);
+  adv->addServiceUUID(BLE_SVC_UUID);
   adv->start();
 }
 
