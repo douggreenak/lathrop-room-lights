@@ -52,8 +52,8 @@
     $('tab-control').click();
     document.querySelector('#modes .tile[data-m="s"]').click(); await sleep(400);
     ok('Green sent to device', window.__dev.mode==='s');
-    document.querySelector('#overrideChips .fchip[data-day="Short"]').click(); await sleep(400);
-    ok('day override sent', window.__dev.day==='Short');
+    document.querySelector('#overrideChips .fchip[data-day="EarlyOut"]').click(); await sleep(400);
+    ok('day override sent', window.__dev.day==='EarlyOut');
     await sleep(1500);
     ok('status shows mode + manual day', $('sMode').textContent==='Green' && /manual/.test($('sDay').textContent));
     // new day type dialog
