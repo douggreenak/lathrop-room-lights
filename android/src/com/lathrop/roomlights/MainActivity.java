@@ -209,6 +209,10 @@ public class MainActivity extends Activity {
         createWebView();
         buildOverlays();
         setContentView(root);
+        // The keyboard brings Android's status and navigation bars back, and they used to stay after it closed.
+        // Whenever the system bars show up, put the full-screen mode back (a moment later, so the keyboard can finish).
+        getWindow().getDecorView().setOnSystemUiVisibilityChangeListener(vis -> { ui.removeCallbacks(reImmerse); ui.postDelayed(reImmerse, 400); });
+        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> { ui.removeCallbacks(reImmerse); ui.postDelayed(reImmerse, 600); });
 
         // Draw edge to edge; only the on-screen keyboard shrinks the page.
         if (Build.VERSION.SDK_INT >= 30) {
@@ -682,6 +686,8 @@ public class MainActivity extends Activity {
             .setPositiveButton("Return", (dlg, w) -> leaveKiosk())
             .setNegativeButton("Cancel", null).show();
     }
+
+    final Runnable reImmerse = this::immersive;
 
     @SuppressWarnings("deprecation")
     void immersive() {
