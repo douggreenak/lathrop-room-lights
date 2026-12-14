@@ -22,6 +22,16 @@
     ok('mode tiles enabled when connected', !document.querySelector('#modes .tile').disabled);
     ok('Normal tile selected', document.querySelector('#modes .tile[data-m="w"]').getAttribute('aria-pressed')==='true');
     ok('save bar hidden when nothing changed', !$('saveBar').classList.contains('show'));
+    // appearance: light/dark saved on the controller
+    document.querySelector('#themeChips .fchip[data-theme="dark"]').click(); await sleep(500);
+    ok('dark mode applied', document.documentElement.dataset.theme==='dark' && getComputedStyle(document.body).backgroundColor==='rgb(16, 20, 24)');
+    ok('dark mode saved on the controller', window.__dev.theme==='dark');
+    ok('dark chip pressed', document.querySelector('#themeChips .fchip[data-theme="dark"]').getAttribute('aria-pressed')==='true');
+    document.querySelector('#themeChips .fchip[data-theme="light"]').click(); await sleep(500);
+    ok('light mode applied and saved', document.documentElement.dataset.theme==='light' && window.__dev.theme==='light' && getComputedStyle(document.body).backgroundColor==='rgb(247, 249, 252)');
+    window.__dev.theme='dark'; localStorage.removeItem('theme'); await sleep(1800);   // another phone chose dark: the controller's choice wins
+    ok('follows the controller after a restart', document.documentElement.dataset.theme==='dark');
+    document.querySelector('#themeChips .fchip[data-theme="light"]').click(); await sleep(500);
     $('tab-schedule').click();
     ok('schedule tab shown', !$('view-schedule').hidden && $('view-control').hidden);
     document.querySelector('#dayChips .fchip[data-day="MonFri"]').click();

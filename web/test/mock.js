@@ -13,6 +13,7 @@ function respond(line){
     D.cfg=j; return 'OK';
   }
   if(line.startsWith('TIME ')){const t=+line.slice(5); if(t<1700000000) return 'ERR bad time'; D.clock=t; return 'OK';}
+  if(line.startsWith('THEME ')){const v=line.slice(6).trim(); if(v!=='light'&&v!=='dark') return 'ERR usage: THEME light|dark'; D.theme=v; return 'OK';}
   if(line.startsWith('MODE ')){D.mode=line[5]; return 'OK';}
   if(line.startsWith('DAY ')){D.day=line.slice(4)==='auto'?'':line.slice(4); return 'OK';}
   if(line.startsWith('LIGHT ')){
@@ -24,7 +25,7 @@ function respond(line){
     D.lightCmds.push('L'+o.data+' '+l.start+' '+l.count+' '+hex.toUpperCase()); return 'OK';
   }
   if(line==='STATUS'){
-    const st={fw:2,timeValid:D.clock!==null,rtc:false,mode:D.mode,letter:D.mode,bleAddr:'aa:bb:cc:dd:ee:ff',ap:'LathropLights',bleName:'LathropLights',channel:1,stations:1,uptime:3725,reset:D.reset||'power on',boots:5,brownouts:D.reset==='brownout'?2:0,crashes:0};
+    const st={fw:2,timeValid:D.clock!==null,rtc:false,mode:D.mode,letter:D.mode,bleAddr:'aa:bb:cc:dd:ee:ff',theme:D.theme||'',ap:'LathropLights',bleName:'LathropLights',channel:1,stations:1,uptime:3725,reset:D.reset||'power on',boots:5,brownouts:D.reset==='brownout'?2:0,crashes:0};
     if(D.clock!==null){st.epoch=Math.floor(Date.now()/1000)+(D.skew||0); st.epochMs=Date.now()+(D.skew||0)*1000; st.now='2026-11-25 09:05:00'; st.day=D.day||'MonFri'; st.dayOverride=!!D.day; st.period='P2'; st.minsLeft=40;}
     return 'STATUS '+JSON.stringify(st);
   }

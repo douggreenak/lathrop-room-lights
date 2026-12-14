@@ -103,13 +103,53 @@ public class MainActivity extends Activity {
                                    : "The controller isn’t answering over Wi-Fi or Bluetooth.");
         }
     };
+    // While the error screen is up, keep trying for real (every RETRY_MS): rejoin the Wi-Fi, ask the controller directly,
+    // restart the Bluetooth link, tell the page to reopen its connection, and as a last resort reload the page.
+    int retryN = 0; volatile boolean probing;
     final Runnable retry = new Runnable() {
         @Override public void run() {
             if (state != ERROR) return;
-            joinWifi();
+            retryN++;
+            if (retryN % 3 == 0) rejoinWifi();                                    // every ~9 s: push Android to (re)connect and renew the Wi-Fi request
+            if (retryN % 4 == 0 && ble != null) ble.reset();                      // every ~12 s: restart the Bluetooth link
+            probeController();                                                    // now: can we actually reach it?
+            if (retryN % 10 == 0) quietReload();                                    // every ~30 s: the page itself may be stuck
             ui.postDelayed(retry, RETRY_MS);
         }
     };
+
+    /** Asks the controller directly (over its Wi-Fi if Android gave us that network). If it answers, the page is told to retry at once. */
+    void probeController() {
+        if (probing) return;
+        probing = true;
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                java.net.HttpURLConnection c = controller("/app-version");
+                c.setConnectTimeout(2500); c.setReadTimeout(2500);
+                ok = c.getResponseCode() == 200;
+                c.disconnect();
+            } catch (Exception ignored) {}
+            probing = false;
+            final boolean reached = ok;
+            Log.i("RoomLights", "probe " + (reached ? "reached" : "no answer"));
+            if (reached) ui.post(() -> { if (state == ERROR) { page("window.appNetChanged&&appNetChanged()"); retryReached++; if (retryReached >= 2) { retryReached = 0; quietReload(); } } });
+            else retryReached = 0;
+        }, "probe").start();
+    }
+    int retryReached = 0;
+
+    /** Re-registers the Wi-Fi request and forces the phone to try the controller's network again. */
+    void rejoinWifi() {
+        try { cm.unregisterNetworkCallback(netCb); } catch (Exception ignored) {}
+        try {
+            NetworkRequest req = new NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build();
+            cm.requestNetwork(req, netCb);
+        } catch (Exception ignored) {}
+        joinWifi(true);
+    }
 
     /** If the app ever crashes, start it again by itself (but not in a tight loop). */
     void installCrashRestart() {
@@ -263,10 +303,14 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView v, String url) {
                 if (url == null || !url.startsWith("http")) return;
                 pageReady = true;
-                showContent();
-                ui.removeCallbacks(lostCheck);
-                lostPending = true;
-                ui.postDelayed(lostCheck, LOST_GRACE_MS);   // cancelled when the page reports a link
+                boolean stayOnError = quiet && state == ERROR;
+                quiet = false;
+                if (!stayOnError) {
+                    showContent();
+                    ui.removeCallbacks(lostCheck);
+                    lostPending = true;
+                    ui.postDelayed(lostCheck, LOST_GRACE_MS);   // cancelled when the page reports a link
+                }
                 page("window.bleEvent&&bleEvent('state'," + JSONObject.quote(bleNote) + "," + bleReady + ")");
             }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
@@ -346,7 +390,7 @@ public class MainActivity extends Activity {
         er.addView(help);
         Button btn = new Button(this);
         btn.setText("Try again");
-        btn.setOnClickListener(v -> { lastJoin = 0; joinWifi(); if (ble != null) ble.reset(); page("window.appNetChanged&&appNetChanged()"); });
+        btn.setOnClickListener(v -> { retryN = 0; rejoinWifi(); probeController(); if (ble != null) ble.reset(); page("window.appNetChanged&&appNetChanged()"); });
         er.addView(btn, new LinearLayout.LayoutParams(-2, -2));
         er.addView(homeButton(), homeLp());
         errorView = er;
@@ -365,8 +409,13 @@ public class MainActivity extends Activity {
         loadingView.setVisibility(View.GONE);
         errorView.setVisibility(View.VISIBLE);
         ui.removeCallbacks(retry);
-        ui.postDelayed(retry, RETRY_MS);
+        retryN = 0;
+        ui.post(retry);   // first attempt now, not after the wait
     }
+
+    boolean quiet;
+    /** Reloads the page behind the error screen: the screen stays until a link really works (linkChanged(true)). */
+    void quietReload() { quiet = true; pageReady = false; web.loadUrl(URL); }
 
     /** Loads the page (from the app). */
     void reload() {
@@ -414,17 +463,21 @@ public class MainActivity extends Activity {
 
     /** Saves the controller's Wi-Fi so the phone joins it by itself (no password: the controller's network is open). */
     @SuppressWarnings("deprecation")
-    void joinWifi() {
+    void joinWifi() { joinWifi(false); }
+
+    @SuppressWarnings("deprecation")
+    void joinWifi(boolean force) {
         long now = System.currentTimeMillis();
-        if (now - lastJoin < 20000) return;
+        if (!force && now - lastJoin < 20000) return;
         lastJoin = now;
         try {
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
             if (!wm.isWifiEnabled()) wm.setWifiEnabled(true);   // only effective on Android 9 and older or as device owner
             if (Build.VERSION.SDK_INT >= 29) {
                 wm.addNetworkSuggestions(Collections.singletonList(new WifiNetworkSuggestion.Builder().setSsid(SSID).build()));
+                if (force) try { wm.reconnect(); } catch (Exception ignored) {}
             } else {
-                for (WifiConfiguration k : wm.getConfiguredNetworks()) if (("\"" + SSID + "\"").equals(k.SSID)) { wm.enableNetwork(k.networkId, true); return; }
+                for (WifiConfiguration k : wm.getConfiguredNetworks()) if (("\"" + SSID + "\"").equals(k.SSID)) { wm.enableNetwork(k.networkId, true); if (force) wm.reconnect(); return; }
                 WifiConfiguration c = new WifiConfiguration();
                 c.SSID = "\"" + SSID + "\"";
                 c.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE);
@@ -467,6 +520,9 @@ public class MainActivity extends Activity {
 
     void enterKiosk() {
         DevicePolicyManager d = dpm();
+        SharedPreferences kp = getSharedPreferences("rl", MODE_PRIVATE);
+        if (d.isDeviceOwnerApp(getPackageName())) kp.edit().remove("kioskOff").apply();   // kiosk-setup.sh was run again: kiosk is wanted
+        else if (kp.getBoolean("kioskOff", false)) return;                                // the user left kiosk mode on purpose
         if (!d.isDeviceOwnerApp(getPackageName())) {
             // Not the device owner (kiosk-setup.sh was not run): the best Android allows is "screen pinning", which asks once.
             try { android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
@@ -475,17 +531,20 @@ public class MainActivity extends Activity {
         }
         try {
             setHomeEnabled(true);
+            // Each step is separate: one that this phone refuses must not stop the ones after it (Home, lock, hiding).
             // The file picker/saver must be allowed inside the lock, or "Save" in the page would be blocked.
-            d.setLockTaskPackages(admin(), new String[]{ getPackageName(), "com.android.documentsui", "com.google.android.documentsui" });
-            if (Build.VERSION.SDK_INT >= 28) { d.setKeyguardDisabled(admin(), true); d.setLockTaskFeatures(admin(), 0); }
-            d.setKeyguardDisabledFeatures(admin(), DevicePolicyManager.KEYGUARD_DISABLE_FEATURES_ALL);
-            d.setGlobalSetting(admin(), Settings.Global.STAY_ON_WHILE_PLUGGED_IN, "7");   // screen never sleeps on a charger
-            d.setStatusBarDisabled(admin(), true);
+            try { d.setLockTaskPackages(admin(), new String[]{ getPackageName(), "com.android.documentsui", "com.google.android.documentsui", "com.android.packageinstaller", "com.google.android.packageinstaller" }); } catch (Exception e) { Log.w("RoomLights", "lockTaskPackages: " + e); }
+            try { if (Build.VERSION.SDK_INT >= 28) { d.setKeyguardDisabled(admin(), true); d.setLockTaskFeatures(admin(), 0); } } catch (Exception e) { Log.w("RoomLights", "keyguard: " + e); }
+            try { d.setKeyguardDisabledFeatures(admin(), DevicePolicyManager.KEYGUARD_DISABLE_FEATURES_ALL); } catch (Exception e) { Log.w("RoomLights", "keyguard features: " + e); }
+            try { d.setGlobalSetting(admin(), Settings.Global.STAY_ON_WHILE_PLUGGED_IN, "7"); } catch (Exception e) { Log.w("RoomLights", "stayOn: " + e); }   // screen never sleeps on a charger
+            try { d.setStatusBarDisabled(admin(), true); } catch (Exception e) { Log.w("RoomLights", "statusBar: " + e); }
             // Home always means this app, whatever the phone's launcher says.
-            android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_MAIN);
-            f.addCategory(Intent.CATEGORY_HOME); f.addCategory(Intent.CATEGORY_DEFAULT);
-            d.addPersistentPreferredActivity(admin(), f, new ComponentName(this, "com.lathrop.roomlights.HomeAlias"));
-            hideOtherApps(d);
+            try {
+                android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_MAIN);
+                f.addCategory(Intent.CATEGORY_HOME); f.addCategory(Intent.CATEGORY_DEFAULT);
+                d.addPersistentPreferredActivity(admin(), f, new ComponentName(this, "com.lathrop.roomlights.HomeAlias"));
+            } catch (Exception e) { Log.w("RoomLights", "home: " + e); }
+            try { hideOtherApps(d); } catch (Exception e) { Log.w("RoomLights", "hide: " + e); }
             if (((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getLockTaskModeState() == android.app.ActivityManager.LOCK_TASK_MODE_NONE) startLockTask();
         } catch (Exception e) { Log.w("RoomLights", "kiosk: " + e); }
     }
@@ -523,6 +582,9 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
             return;
         }
+        // Screen pinning blocks Android's install screen (it looks like "the app can't close"): let go first.
+        // The app reopens by itself after the update (ReplacedReceiver) and pins again.
+        if (!owner) try { stopLockTask(); } catch (Exception ignored) {}
         new Thread(() -> {
             try {
                 java.net.HttpURLConnection c = controller("/RoomLights.apk");
@@ -582,29 +644,41 @@ public class MainActivity extends Activity {
             on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
     }
 
-    /** Turns kiosk mode off and opens the phone's normal launcher. Works whether or not this app is device owner. */
+    /** Opens the phone's normal launcher. As device owner this is only temporary: the app stays the owner and the home app,
+     *  so the Home button comes straight back here, and onResume locks the phone to the app again. Without device owner
+     *  (screen pinning only) it turns kiosk mode off for good, as before. */
     void leaveKiosk() {
-        try {
-            DevicePolicyManager d = dpm();
-            if (d.isDeviceOwnerApp(getPackageName())) {
+        DevicePolicyManager d = dpm();
+        boolean owner = d.isDeviceOwnerApp(getPackageName());
+        if (!owner) {
+            // Remember the choice, or onResume would pin the app again straight away.
+            getSharedPreferences("rl", MODE_PRIVATE).edit().putBoolean("kioskOff", true).apply();
+            try { stopLockTask(); } catch (Exception ignored) {}
+            try { setHomeEnabled(false); } catch (Exception ignored) {}
+        } else {
+            try {
                 stopLockTask();
-                showOtherApps(d);
-                d.clearPackagePersistentPreferredActivities(admin(), getPackageName());
+                showOtherApps(d);                        // the stock launcher was hidden: bring it back for now
                 d.setStatusBarDisabled(admin(), false);
-                if (Build.VERSION.SDK_INT >= 28) d.setKeyguardDisabled(admin(), false);
-                d.clearDeviceOwnerApp(getPackageName());
-            }
-        } catch (Exception ignored) {}
-        try { setHomeEnabled(false); } catch (Exception ignored) {}   // we stop being the home app, so the normal launcher takes over
-        try {
-            startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } catch (Exception e) { Toast.makeText(this, "Press the Home button", Toast.LENGTH_LONG).show(); }
+            } catch (Exception ignored) {}
+        }
+        ui.postDelayed(() -> {   // give Android a moment to finish leaving lock-task mode
+            try {
+                Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (owner) {   // Home is pinned to this app, so name the phone's own launcher
+                    for (android.content.pm.ResolveInfo r : getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)) {
+                        if (!getPackageName().equals(r.activityInfo.packageName)) { home.setComponent(new ComponentName(r.activityInfo.packageName, r.activityInfo.name)); break; }
+                    }
+                }
+                startActivity(home);
+            } catch (Exception e) { Toast.makeText(this, "Could not open the launcher", Toast.LENGTH_LONG).show(); }
+        }, 400);
     }
 
     void exitKiosk() {   // asks first: this is reachable from the page and the error screens
         new AlertDialog.Builder(this)
             .setTitle("Return to normal launcher?")
-            .setMessage("This turns off kiosk mode. To lock the phone to Room Lights again, run kiosk-setup.sh.")
+            .setMessage("Opens the phone\u2019s normal launcher for now. Pressing Home returns to Room Lights and locks the phone to it again.")
             .setPositiveButton("Return", (dlg, w) -> leaveKiosk())
             .setNegativeButton("Cancel", null).show();
     }

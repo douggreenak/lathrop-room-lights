@@ -188,6 +188,24 @@ static const char* resetReason() {
 // Restart counts kept in flash (they survive power cuts and reflashing): a growing "brownouts" count means
 // the power supply is too weak; "crashes" means a firmware fault or a freeze caught by the watchdog.
 static uint32_t bootCount = 0, brownouts = 0, crashes = 0;
+
+// Light/dark choice for the control page, kept in flash (NVS) so it survives restarts and config rewrites.
+static String uiTheme = "";   // "light", "dark", or "" when never chosen (the page then follows the device)
+static void loadTheme() {
+  Preferences p;
+  if (!p.begin("ui", true)) return;
+  uiTheme = p.getString("theme", "");
+  p.end();
+  if (uiTheme != "light" && uiTheme != "dark") uiTheme = "";
+}
+static bool saveTheme(const String& t) {
+  Preferences p;
+  if (!p.begin("ui", false)) return false;
+  bool ok = p.putString("theme", t) > 0;
+  p.end();
+  if (ok) uiTheme = t;
+  return ok;
+}
 static void countBoot() {
   Preferences p;
   if (!p.begin("health", false)) return;
@@ -212,6 +230,7 @@ static void printStatus() {
   d["channel"] = WiFi.channel();
   d["stations"] = WiFi.softAPgetStationNum();   // devices joined to LathropLights right now
   d["uptime"] = (uint32_t)(millis() / 1000);    // seconds since the controller started
+  d["theme"] = uiTheme;                         // "light", "dark" or "" (never chosen)
   d["reset"] = resetReason();                   // why it last started (a "brownout" means the power supply sagged)
   d["heap"] = (uint32_t)ESP.getFreeHeap();
   d["boots"] = bootCount;                       // starts counted so far (every power-on and restart)
@@ -269,6 +288,12 @@ static void handleLine(String line) {
     cfg = c;
     applyTz();
     out->println("OK");
+    return;
+  }
+  if (line.startsWith("THEME ")) {      // THEME light|dark: the page's appearance, saved in flash
+    String v = line.substring(6); v.trim();
+    if (v != "light" && v != "dark") { out->println("ERR usage: THEME light|dark"); return; }
+    out->println(saveTheme(v) ? "OK" : "ERR could not save to flash");
     return;
   }
   if (line.startsWith("TIME ")) {
@@ -334,6 +359,7 @@ void setup() {
   if (esp_task_wdt_reconfigure(&wdt) != ESP_OK) esp_task_wdt_init(&wdt);
   esp_task_wdt_add(nullptr);
   LittleFS.begin(true);
+  loadTheme();
   loadConfig();
   applyTz();
   lightsBegin();

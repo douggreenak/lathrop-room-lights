@@ -12,6 +12,7 @@
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="color-scheme" content="light dark">
+<script>try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') { document.documentElement.dataset.theme = t; document.querySelector('meta[name=color-scheme]').content = t; } } catch (e) {}</script>
 <title>Lathrop Room Lights</title>
 <style>
 /* ===== Material 3 Expressive: tokens (baseline tonal palette, light + dark) ===== */
@@ -32,7 +33,7 @@
   --font:"Google Sans Flex","Google Sans","Roboto Flex",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --primary:#82CFFF; --on-primary:#00344A; --primary-container:#004C69; --on-primary-container:#C4E7FF;
     --secondary:#B5C9D7; --secondary-container:#354A54; --on-secondary-container:#D1E5F4;
     --tertiary:#F5BD48; --tertiary-container:#5B4300; --on-tertiary-container:#FFDEA0;
@@ -43,6 +44,17 @@
     --sc-lowest:#0B0F12; --sc-low:#181C20; --sc:#1C2024; --sc-high:#272A2F; --sc-highest:#313539;
     --shadow:0 1px 3px rgba(0,0,0,.5),0 4px 8px 3px rgba(0,0,0,.3);
   }
+}
+:root[data-theme="dark"] {
+    --primary:#82CFFF; --on-primary:#00344A; --primary-container:#004C69; --on-primary-container:#C4E7FF;
+    --secondary:#B5C9D7; --secondary-container:#354A54; --on-secondary-container:#D1E5F4;
+    --tertiary:#F5BD48; --tertiary-container:#5B4300; --on-tertiary-container:#FFDEA0;
+    --error:#FFB4AB; --on-error:#690005; --error-container:#93000A; --on-error-container:#FFDAD6;
+    --ok-container:#0F5223; --on-ok-container:#C8EFD3; --ok:#7FDB9A;
+    --surface:#101418; --on-surface:#E0E3E7; --on-surface-variant:#C0C7CD;
+    --outline:#8B9298; --outline-variant:#41484D;
+    --sc-lowest:#0B0F12; --sc-low:#181C20; --sc:#1C2024; --sc-high:#272A2F; --sc-highest:#313539;
+    --shadow:0 1px 3px rgba(0,0,0,.5),0 4px 8px 3px rgba(0,0,0,.3);
 }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html { background:var(--surface); }
@@ -372,6 +384,11 @@ button:focus { outline:none; }
 .step:active:not(:disabled) { transform:scale(.9); border-radius:16px; background:var(--primary); color:var(--on-primary); }
 .step:disabled { opacity:.4; }
 @media (max-width:720px) { .step { height:46px; min-width:68px; } .stepmid .t { font-size:22px; } }
+
+.savebar { white-space:nowrap; } #saveText { display:flex; align-items:center; gap:8px; min-width:0; overflow:hidden; text-overflow:ellipsis; flex:1; font-weight:600; }
+#saveText::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--tertiary-container); flex:none; }
+.savebar .btn { height:36px; padding:0 14px; }
+@media (max-width:720px) { .savebar .long { display:none; } .savebar { padding:4px 4px 4px 14px; gap:4px; border-radius:26px; } .savebar .btn { height:38px; } }
 </style>
 </head>
 <body>
@@ -550,6 +567,13 @@ button:focus { outline:none; }
         <div class="field" id="tzCustomWrap" style="min-width:280px" hidden><input id="tz" spellcheck="false" autocomplete="off"><label for="tz">Custom rule (POSIX)</label></div>
       </div>
     </div>
+    <div class="card" id="themeCard">
+      <div class="sec-head"><h2>Appearance</h2><p>Light or dark. Saved on the controller, so every phone and browser that opens it looks the same after a restart.</p></div>
+      <div class="fchips" id="themeChips">
+        <button type="button" class="fchip" data-theme="light" aria-pressed="false">Light</button>
+        <button type="button" class="fchip" data-theme="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
     <div class="card" id="tabsCard">
       <div class="sec-head"><h2>Tabs</h2><p>Hide tabs you don’t use on this device. Control and Setup always stay.</p></div>
       <label class="switch" for="tgRoom"><input type="checkbox" id="tgRoom" checked><span><b>Room</b></span></label>
@@ -583,7 +607,7 @@ button:focus { outline:none; }
 <div class="savebar" id="saveBar" role="region" aria-label="Unsaved changes">
   <span id="saveText">Unsaved changes</span>
   <button class="btn text" id="download" disabled>Revert</button>
-  <button class="btn filled" id="upload" disabled>Send to controller</button>
+  <button class="btn filled" id="upload" disabled>Send<span class="long">&nbsp;to controller</span></button>
 </div>
 
 
@@ -628,11 +652,11 @@ button:focus { outline:none; }
 'use strict';
 /* ===================== data ===================== */
 const GRAD_RAINBOW = 'conic-gradient(#f44336,#ff9800,#ffeb3b,#4caf50,#00bcd4,#2196f3,#f44336)';
-const SW_PURPLE = '#8E44FF';
+const SW_PURPLE = '#A52BF2';
 const MODE_GROUPS = [
   { name:'Automatic', wide:true, items:[
-    ['w','Normal','Follows the bell: purple at the start and end of class, then yellow and red before the bell','linear-gradient(135deg,#8E44FF 50%,#35D07F 50%)'],
-    ['e','No Pass','Same as Normal, but purple the whole period (no passes out of the room)','linear-gradient(135deg,#8E44FF 50%,#F2564B 50%)'] ]},
+    ['w','Normal','Follows the bell: purple at the start and end of class, then yellow and red before the bell','linear-gradient(135deg,#A52BF2 50%,#35D07F 50%)'],
+    ['e','No Pass','Same as Normal, but purple the whole period (no passes out of the room)','linear-gradient(135deg,#A52BF2 50%,#F2564B 50%)'] ]},
   { name:'Colors', items:[
     ['s','Green','','#35D07F'],['i','Purple','',SW_PURPLE],['a','Red','','#F2564B'],['p','Blue','','#3F8CFF'],['o','White','','#FFFFFF'],['q','Off','','#2a2f33'] ]},
   { name:'Effects', items:[
@@ -734,6 +758,43 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => showTab(b.datas
 
 /* ===================== serial ===================== */
 /* There is no Connect button: whenever the controller can be reached, the page connects (and reconnects) by itself. */
+/* ===================== appearance: light / dark, saved on the controller ===================== */
+let themePending = false;   // changed here while the controller was unreachable: send it when it is back
+function effectiveTheme() {
+  return document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+function applyTheme(t, save) {
+  if (t !== 'light' && t !== 'dark') return;
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=color-scheme]').content = t;
+  document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#101418' : '#00668B';
+  if (save) try { localStorage.setItem('theme', t); } catch {}
+  document.querySelectorAll('#themeChips .fchip').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === t));
+}
+let themeBusy = false;
+async function pushTheme() {
+  if (themeBusy) return false;
+  themeBusy = true;
+  try {
+    const r = await request('THEME ' + effectiveTheme(), /^(OK|ERR)/);
+    themePending = false;   // answered either way: do not keep resending
+    if (r.startsWith('OK')) return true;
+    say('The controller did not save the theme (' + r + '). Update its firmware to keep it across restarts.', 'bad');
+  } catch { /* not connected: themePending stays set and it is sent when the link is back */ }
+  finally { themeBusy = false; }
+  return false;
+}
+document.querySelectorAll('#themeChips .fchip').forEach(b => b.addEventListener('click', async () => {
+  applyTheme(b.dataset.theme, true); themePending = true;
+  if (connected && await pushTheme()) say(b.dataset.theme === 'dark' ? 'Dark mode saved on the controller.' : 'Light mode saved on the controller.', 'ok', 2200);
+}));
+applyTheme(effectiveTheme(), false);
+function syncThemeFromStatus(st) {   // the controller's saved choice wins, unless one made here is still waiting to be sent
+  if (themePending) { if (connected) pushTheme(); return; }
+  if (st.theme === 'light' || st.theme === 'dark') { if (st.theme !== effectiveTheme()) applyTheme(st.theme, true); }
+  else if (st.theme === '' && localStorage.getItem('theme')) { themePending = true; pushTheme(); }   // controller has none yet: give it this device's choice
+}
+
 function lost(msg) {
   const was = connected; connected = false; clearInterval(pollTimer); setConn(false); status = null; renderHero();
   if (was) say(msg, 'bad');
@@ -833,7 +894,7 @@ function autoConnect() {
     // A phone that slept or roamed can leave a socket that looks open but is dead: status replies stop arriving.
     setInterval(() => { if (!document.hidden && sock && link === 'ws' && connected && !pending.length && Date.now() - lastRx > 8000) dropSocket(sock); }, 2000);
     // The same for Bluetooth: no replies for 10 s means the link is dead even if Android has not noticed.
-    if (HAS_BLE) setInterval(() => { if (link === 'ble' && connected && !pending.length && Date.now() - bleRx > 10000) { bleRx = Date.now(); window.AndroidApp.bleReset(); } }, 2000);
+    if (HAS_BLE) setInterval(() => { if (link === 'ble' && connected && !pending.length && Date.now() - bleRx > 10000) { bleRx = Date.now(); bleUp = false; link = null; lost('No answer over Bluetooth. Reconnecting…'); window.AndroidApp.bleReset(); openSocket(); } }, 2000);
     const wake = () => {
       if (document.hidden) return;
       if (!sock) return openSocket();
@@ -872,7 +933,7 @@ async function readLoop(p) {
 }
 function handleLine(line) {
   if (!line) return;
-  if (line.startsWith('STATUS ')) { try { status = JSON.parse(line.slice(7)); if (HAS_BLE && status.bleAddr && window.AndroidApp.bleAddress) window.AndroidApp.bleAddress(status.bleAddr); status.offset = status.epoch ? status.epoch - Math.floor(Date.now() / 1000) - trim() : null; keepClock(status); renderTimes(); renderHero(); highlightModes(); } catch {} }
+  if (line.startsWith('STATUS ')) { try { status = JSON.parse(line.slice(7)); if (HAS_BLE && status.bleAddr && window.AndroidApp.bleAddress) window.AndroidApp.bleAddress(status.bleAddr); status.offset = status.epoch ? status.epoch - Math.floor(Date.now() / 1000) - trim() : null; keepClock(status); syncThemeFromStatus(status); renderTimes(); renderHero(); highlightModes(); } catch {} }
   else logLine(line);
   pending = pending.filter(p => { if (p.re.test(line)) { clearTimeout(p.t); p.res(line); return false; } return true; });
 }
@@ -1118,7 +1179,7 @@ const isDirty = () => JSON.stringify(toDevice()) !== savedJson;
 function updateSaveBar() {
   const dirty = isDirty();
   $('saveBar').classList.toggle('show', dirty);
-  $('saveText').textContent = connected ? 'Unsaved changes' : 'Unsaved changes — connect to send';
+  $('saveText').textContent = connected ? 'Unsaved changes' : 'Unsaved · not connected';
   $('upload').disabled = !connected; $('download').disabled = !connected;
 }
 function firstProblem() {
